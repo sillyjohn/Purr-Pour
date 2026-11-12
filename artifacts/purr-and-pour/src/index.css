@@ -469,12 +469,14 @@ button{touch-action:manipulation}
 .scene-action-rail button span{font-size:12px}
 .cafe-floor,.cafe-station{--station-width:min(68vw,960px,calc((100cqh - 350px)*1.9))}
 .cafe-floor{position:absolute;z-index:0;left:0;right:0;bottom:0;height:calc(var(--station-width)*.1106);background-color:#82502f;background-image:url("/scene/cafe-floor-tile.jpg");background-repeat:repeat-x;background-size:auto 100%;background-position:center bottom;border-top:2px solid #64432f;box-shadow:0 -5px 14px #2c30351a}
-.cafe-station{position:absolute;z-index:1;left:50%;bottom:0;width:var(--station-width);max-width:96vw;aspect-ratio:885/470;transform:translateX(-50%);pointer-events:none}
+.cafe-station{position:absolute;z-index:1;left:50%;bottom:0;width:var(--station-width);max-width:96vw;aspect-ratio:885/470;transform:translateX(-50%);pointer-events:none;container-type:inline-size}
 .cafe-station-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:auto}
 .barista-spot{position:absolute;z-index:2;left:41%;bottom:27%;transform:translateX(-50%);display:flex;align-items:end;gap:clamp(2px,1vw,14px);pointer-events:none}
 .barista-button{position:relative;display:block;width:96px;height:100px;min-width:60px;min-height:60px;padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto}
 .barista-visual{position:absolute;left:50%;bottom:0;display:block;transform:translateX(-50%) scale(.76);transform-origin:bottom center;pointer-events:none}
-.barista-name{position:absolute;left:50%;bottom:-2px;transform:translate(-50%,100%);white-space:nowrap;padding:2px 7px;background:#ead5a3;border:2px solid #5b3f29;color:#49311f;font-size:12px;pointer-events:none}.barista-name small{font-family:'VT323',monospace;font-size:15px;color:#745336}
+.barista-name{position:absolute;z-index:3;left:41%;bottom:6%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:.8cqw;width:30%;height:12%;white-space:nowrap;padding:.5cqw 1cqw;background:#ead5a3;border:.35cqw solid #5b3f29;border-radius:1.4cqw;box-shadow:0 .5cqw 0 #49311f40;color:#49311f;font-size:2.4cqw;pointer-events:none}
+.barista-name strong{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.barista-name small{flex-shrink:0;font-family:'VT323',monospace;font-size:2.8cqw;color:#745336}
 .guest-pet{align-self:end;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;pointer-events:auto}
 .speech-anchor{position:absolute;bottom:calc(100% - 14px);left:50%;transform:translateX(-50%);width:max-content;max-width:230px;z-index:7}
 @media(max-width:640px){
@@ -517,7 +519,6 @@ button{touch-action:manipulation}
   .board-item{height:44px;min-height:44px;font-size:13px}
   .cafe-station{width:var(--station-width)}
   .barista-spot{bottom:17%;left:41%}
-  .barista-name{bottom:0;transform:translate(-50%,70%)}
   .barista-button{width:64px;height:68px;min-width:56px;min-height:56px}
   .barista-visual{transform:translateX(-50%) scale(.54)}
  .board-all{min-height:44px}

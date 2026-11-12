@@ -104,8 +104,8 @@ export function CafeScene({
               <PetSprite kind={kind} px={108} state={reduced && petState !== "sleep" ? "idle" : petState} />
             </span>
           </button>
-          <span className="barista-name font-pixel">{pet?.name ?? "Miso"} <small>on shift</small></span>
         </div>
+        <span className="barista-name font-pixel"><strong>{pet?.name ?? "Miso"}</strong> <small>on shift</small></span>
       </section>
     </main>
   );
