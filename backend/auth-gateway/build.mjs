@@ -11,7 +11,8 @@ globalThis.require = createRequire(import.meta.url);
 const artifactDir = path.dirname(fileURLToPath(import.meta.url));
 
 async function buildAll() {
-  const distDir = path.resolve(artifactDir, "dist");
+  // Keep the registered production entry point stable; application sources live here.
+  const distDir = path.resolve(artifactDir, "../../artifacts/api-server/dist");
   await rm(distDir, { recursive: true, force: true });
 
   await esbuild({

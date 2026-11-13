@@ -248,10 +248,10 @@ Suggested analytics response: `period`, `timezone`, `definitions`, `generatedAt`
 
 ## 12. Files to extend later
 
-- API contracts: `lib/api-spec/openapi.yaml`
-- Java rules/storage: `services/coffee-api/src/main/java/com/purrandpour/CoffeeController.java`, `CoffeeStore.java`, and `SecurityConfig.java`
-- Event delivery: `services/coffee-api/src/main/java/com/purrandpour/OrderEvents.java`
-- Schema baseline: `services/coffee-api/src/main/resources/schema.sql` (use versioned migrations for future changes)
-- Public identity/proxy boundary: `artifacts/api-server/src/middlewares/coffeeGateway.ts`
-- Existing customer/staff UI: `artifacts/purr-and-pour/src/pages/cafe.tsx` and `src/components/drawers.tsx`
-- Isolated frontend prototype: `artifacts/mockup-sandbox/src/components/mockups/admin-operations/`
+- API contracts: `shared/api-spec/openapi.yaml`
+- Java rules/storage: `backend/coffee-api/src/main/java/com/purrandpour/CoffeeController.java`, `CoffeeStore.java`, and `SecurityConfig.java`
+- Event delivery: `backend/coffee-api/src/main/java/com/purrandpour/OrderEvents.java`
+- Schema baseline: `backend/coffee-api/src/main/resources/schema.sql` (use versioned migrations for future changes)
+- Public identity/proxy boundary: `backend/auth-gateway/src/middlewares/coffeeGateway.ts`
+- Existing customer/staff UI: `frontend/cafe/src/pages/cafe.tsx` and `src/components/drawers.tsx`
+- Isolated frontend prototype: `design/canvas/src/components/mockups/admin-operations/`

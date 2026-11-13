@@ -39,7 +39,7 @@ export default defineConfig({
       ? [
           await import("@replit/vite-plugin-cartographer").then((m) =>
             m.cartographer({
-              root: path.resolve(import.meta.dirname, ".."),
+              root: path.resolve(import.meta.dirname, "..", ".."),
             }),
           ),
         ]
@@ -52,7 +52,7 @@ export default defineConfig({
   },
   root: path.resolve(import.meta.dirname),
   build: {
-    outDir: path.resolve(import.meta.dirname, "dist"),
+    outDir: path.resolve(import.meta.dirname, "../../artifacts/mockup-sandbox/dist"),
     emptyOutDir: true,
   },
   server: {

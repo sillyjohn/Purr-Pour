@@ -17,7 +17,8 @@ export async function startCoffeeRuntime(): Promise<void> {
   const database = new URL(databaseUrl);
   const params = new URLSearchParams(database.search);
   const jdbc = `jdbc:postgresql://${database.hostname}:${database.port || "5432"}${database.pathname}${params.size ? `?${params}` : ""}`;
-  const jar = fileURLToPath(new URL("../../../services/coffee-api/target/coffee-api-1.0.0.jar", import.meta.url));
+  // This module runs from the bundled artifacts/api-server/dist entry point.
+  const jar = fileURLToPath(new URL("../../../backend/coffee-api/target/coffee-api-1.0.0.jar", import.meta.url));
   if (!existsSync(jar)) throw new Error("Spring Boot jar missing. Run the API build first.");
   child = spawn("java", ["-Xms64m", "-Xmx256m", "-jar", jar], {
     env: {

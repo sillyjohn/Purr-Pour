@@ -2,7 +2,7 @@
 
 The order, menu, loyalty, preference, outbox, RabbitMQ, and SSE logic runs in **Java 17+ / Spring Boot**. PostgreSQL is the source of truth.
 
-The small Express edge at `artifacts/api-server` handles Replit-managed Clerk's canonical browser/proxy integration, verifies session cookies, resolves roles from trusted Clerk user public metadata, signs guest cookies, checks same-origin mutations, and forwards requests to Spring Boot over loopback. It does not implement the coffee business logic.
+The small Express edge at `backend/auth-gateway` handles Replit-managed Clerk's canonical browser/proxy integration, verifies session cookies, resolves roles from trusted Clerk user public metadata, signs guest cookies, checks same-origin mutations, and forwards requests to Spring Boot over loopback. It does not implement the coffee business logic. The React customer/admin application lives separately in `frontend/cafe`; `artifacts/api-server` retains only managed preview metadata and build output.
 
 ## Run
 
@@ -34,7 +34,7 @@ The edge generates a private internal gateway key at startup and passes it to it
 
 ## Railway target
 
-The source is portable to Railway, but a Railway deployment has **not** been configured or verified. Configure a build environment containing both the Node and Java toolchains listed above; use the build/start commands above with the working directory `artifacts/api-server` for the start command, or use pnpm's filter as shown.
+The source is portable to Railway, but a Railway deployment has **not** been configured or verified. Configure a build environment containing both the Node and Java toolchains listed above; use the build/start commands above from the repository root, or use the package's working directory `backend/auth-gateway`. The gateway bundle is emitted to `artifacts/api-server/dist`, and the Java JAR remains in `backend/coffee-api/target`.
 
 Keep the auth edge and child JVM together in one service; only expose `PORT`. Provision PostgreSQL and RabbitMQ separately, and supply their connection settings securely. Apply the schema explicitly to that external database before starting. Configure the Clerk instance/custom domain and trusted frontend origin for the Railway-hosted environment. The generated Replit-managed development credentials are not a substitute for production authentication setup.
 

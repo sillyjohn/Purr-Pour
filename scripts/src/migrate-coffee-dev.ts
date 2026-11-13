@@ -10,7 +10,7 @@ const db = new pg.Client({connectionString: process.env.DATABASE_URL});
 try {
   await db.connect();
   for (const name of ["002_admin_operations.sql", "003_preparation_timestamps.sql", "004_shop_subtitle.sql"]) {
-    const path = fileURLToPath(new URL(`../../services/coffee-api/src/main/resources/migrations/${name}`, import.meta.url));
+    const path = fileURLToPath(new URL(`../../backend/coffee-api/src/main/resources/migrations/${name}`, import.meta.url));
     await db.query(await readFile(path, "utf8"));
   }
   process.stdout.write("Coffee development migrations applied.\n");

@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
-    "build": "mvn -q -f ../../services/coffee-api/pom.xml -DskipTests package && node ./build.mjs",
-    "start": "node --enable-source-maps ./dist/index.mjs",
+    "build": "mvn -q -f ../coffee-api/pom.xml -DskipTests package && node ./build.mjs",
+    "start": "node --enable-source-maps ../../artifacts/api-server/dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

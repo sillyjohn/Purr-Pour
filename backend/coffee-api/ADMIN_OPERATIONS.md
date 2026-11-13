@@ -24,7 +24,7 @@ All mutations take the authenticated principal; unknown JSON fields (including f
 
 ## Transactions and API contracts
 
-Source of truth: `lib/api-spec/openapi.yaml`. Regenerate with `pnpm --filter @workspace/api-spec run codegen`. Main callers use generated React Query functions/types.
+Source of truth: `shared/api-spec/openapi.yaml`. Regenerate with `pnpm --filter @workspace/api-spec run codegen`. Main callers use generated React Query functions/types.
 
 Lock order is **singleton queue/catalog metadata first, then affected orders in sorted ID order** (a single-order write locks that one row). Catalog changes also use that lock to keep checkout pricing/catalog revision atomic. Queue/catalog GETs use the same metadata lock to obtain consistent snapshots. Reorder validates the complete, unique permutation; it never submits a history page as the queue.
 

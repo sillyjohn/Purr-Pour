@@ -299,7 +299,7 @@ function SiteStructure({ onBack }: { onBack: () => void }) {
             <div className="admin-tree-row"><span className="admin-tree-branch">├──</span><div><code>/sign-up</code><b>Customer sign up</b><small>Create a regular’s account</small></div></div>
             <div className="admin-tree-row"><span className="admin-tree-branch">└──</span><div><code>fallback</code><b>Not found</b><small>Unknown paths land here today</small></div></div>
           </div>
-          <div className="admin-structure-footnote">Source files: <code>artifacts/purr-and-pour/src/App.tsx</code>, <code>src/pages/cafe.tsx</code>, <code>src/components/cafe-scene.tsx</code> and <code>src/components/drawers.tsx</code>.</div>
+          <div className="admin-structure-footnote">Source files: <code>frontend/cafe/src/App.tsx</code>, <code>src/pages/cafe.tsx</code>, <code>src/components/cafe-scene.tsx</code> and <code>src/components/drawers.tsx</code>.</div>
         </section>
         <section className="admin-structure-card admin-structure-card-plan" aria-labelledby="planned-admin-heading">
           <div className="admin-structure-top"><span className="admin-auth-eyebrow">PROPOSED · NOT YET WIRED</span><span className="admin-structure-tag admin-tag-plan">New staff route</span></div>

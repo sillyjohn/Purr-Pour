@@ -4,7 +4,7 @@ A single-page, pixel-art coffee shop where interactive pet baristas accompany gu
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- Start the managed `artifacts/api-server: API Server` workflow — runs the authentication gateway and private Java API
 - `pnpm --filter @workspace/purr-and-pour run dev` — run the storefront through its managed workflow
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
@@ -18,20 +18,25 @@ A single-page, pixel-art coffee shop where interactive pet baristas accompany gu
 - API business logic: Java 17+ / Spring Boot, PostgreSQL/JDBC
 - Authentication edge: Express 5 with Replit-managed Clerk, private loopback forwarding to Spring
 - DB: PostgreSQL (schema explicitly initialized in development)
-- Validation: Zod (`zod/v4`), `drizzle-zod`
+- Validation: Zod 3 for generated TypeScript contracts, Jakarta validation for the Java API
 - API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Build: Maven for Java, esbuild (ESM bundle) for the gateway, Vite for React
 
 ## Where things live
 
-- `artifacts/purr-and-pour` — public interactive storefront
-- `services/coffee-api` — Spring Boot domain backend, SQL schema, and operational documentation
-- `artifacts/api-server` — Clerk/auth edge and managed backend entry point
-- `lib/api-spec/openapi.yaml` — API source of truth
+- `frontend/cafe` — public interactive storefront and real admin interface
+- `backend/coffee-api` — Spring Boot domain backend, SQL schema, and operational documentation
+- `backend/auth-gateway` — Clerk/auth edge and private JVM launcher
+- `shared/api-spec/openapi.yaml` — API source of truth
+- `shared/api-client-react`, `shared/api-zod`, `shared/db` — shared workspace libraries
+- `design/canvas` — isolated Canvas prototypes
+- `artifacts/*/.replit-artifact` — managed preview metadata; build outputs stay under `artifacts/*/dist` to preserve registered production paths
+- `artifacts/mockup-sandbox/src` and `public` are compatibility symlinks for saved Canvas references; edit their real files in `design/canvas`
 
 ## Architecture decisions
 
 - Keep the Node auth edge rather than replacing the requested Java business backend: it preserves the canonical managed Clerk browser/proxy setup while Spring owns all coffee-shop behavior.
+- The user explicitly chose to keep the authentication gateway when separating frontend and backend. This is a source-folder reorganization, not an authentication migration.
 - Never make the first registering customer an administrator. Privileged roles require an explicit, owner-authorized grant to a verified account.
 - Practice mode is deliberate while Stripe and RabbitMQ are not connected. Do not represent practice orders as purchases, award them loyalty, or show fake payment/wallet controls.
 - `/admin/*` uses real Clerk sign-in, server-returned admin role and live Java/PostgreSQL operations. Canvas credentials and role controls never grant app access.
@@ -62,6 +67,6 @@ Guest ordering, customizable menu/cart, pet preview and interaction, server-owne
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
 - Admin routes: `/admin` opens `/admin/orders`; sections are `/queue`, `/menu`, `/analytics`, `/customer`, and `/structure` under `/admin`. `/auth/continue` routes admins into the workspace after sign-in; other roles return to the café.
-- `services/coffee-api/ADMIN_OPERATIONS.md` documents live operations, snapshot reconnect, development migrations, checks and infrastructure boundaries. `src/components/admin-preview` now contains the graduated live UI; sample data remains only on the canvas.
+- `backend/coffee-api/ADMIN_OPERATIONS.md` documents live operations, snapshot reconnect, development migrations, checks and infrastructure boundaries. `frontend/cafe/src/components/admin-preview` now contains the graduated live UI; sample data remains only on the canvas.
 - Shop analytics uses owner-confirmed US Pacific time (`SHOP_TIMEZONE=America/Los_Angeles`).
 - `scripts/post-merge.sh` applies versioned development-only coffee migrations; never run schema migration at application startup or in a production build hook.

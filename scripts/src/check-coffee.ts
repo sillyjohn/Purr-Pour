@@ -5,7 +5,7 @@ import {fileURLToPath} from "node:url";
 
 if (process.env.REPLIT_DEPLOYMENT === "1" || process.env.NODE_ENV === "production") throw new Error("Development checks only");
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const project = `${root}services/coffee-api`;
+const project = `${root}backend/coffee-api`;
 const build = spawnSync("mvn", ["-q", "-f", `${project}/pom.xml`, "test-compile", "dependency:build-classpath", "-Dmdep.outputFile=target/check-classpath.txt"], {stdio: "inherit"});
 if (build.status !== 0) process.exit(build.status ?? 1);
 const database = new URL(process.env.DATABASE_URL!);
