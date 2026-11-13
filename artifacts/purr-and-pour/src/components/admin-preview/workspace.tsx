@@ -1,19 +1,21 @@
 import {Link, useLocation} from "wouter";
-import {Coffee, ListOrdered, Menu, BarChart3, ShoppingBag} from "lucide-react";
+import {Coffee, ListOrdered, Menu, BarChart3, ShoppingBag, Settings2} from "lucide-react";
 import {useGetQueue, useGetEventHealth} from "@workspace/api-client-react";
 import {asset} from "@/lib/cafe";
 import {useLiveStatus} from "@/hooks/live-data";
 import {OrdersPanel, QueuePanel} from "./live-orders";
 import {MenuPanel} from "./live-menu";
 import {AnalyticsPanel} from "./live-analytics";
+import {ShopPanel} from "./live-shop";
 import "./admin.css";
 
-type View = "orders" | "queue" | "menu" | "analytics" | "customer" | "structure";
+type View = "orders" | "queue" | "menu" | "analytics" | "settings" | "customer" | "structure";
 const NAV = [
   {id: "orders", label: "Orders", Icon: ShoppingBag},
   {id: "queue", label: "Queue", Icon: ListOrdered},
   {id: "menu", label: "Edit Menu", Icon: Menu},
   {id: "analytics", label: "Analytics", Icon: BarChart3},
+  {id: "settings", label: "Settings", Icon: Settings2},
 ];
 export default function AdminWorkspace({view, onSignOut}: {view: View; onSignOut: () => void}) {
   const [, navigate] = useLocation();
@@ -43,6 +45,7 @@ export default function AdminWorkspace({view, onSignOut}: {view: View; onSignOut
         {view === "queue" && <QueuePanel />}
         {view === "menu" && <MenuPanel />}
         {view === "analytics" && <AnalyticsPanel />}
+        {view === "settings" && <ShopPanel />}
         {(view === "customer" || view === "structure") && <div className="admin-content"><h1 className="admin-view-title">The café</h1><p>The customer window uses the same live menu and your own tickets only.</p><Link href="/" className="admin-btn admin-btn-hot">Open café</Link></div>}
       </main>
     </div>

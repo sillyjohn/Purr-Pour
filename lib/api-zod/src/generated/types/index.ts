@@ -40,5 +40,6 @@ export * from './queueMoveInput';
 export * from './queueSnapshot';
 export * from './salesAggregate';
 export * from './shop';
+export * from './shopInput';
 export * from './versionInput';
 export * from './volumeAggregate';

@@ -53,6 +53,32 @@ public class CoffeeStore {
         });
     }
 
+    public Map<String,Object> shop() {
+        return db.queryForObject("SELECT subtitle,version FROM coffee_shop WHERE id=1",
+            (rs,n)->Map.of("subtitle",rs.getString("subtitle"),"version",rs.getLong("version")));
+    }
+
+    public Map<String,Object> updateShop(Identity who,CoffeeController.ShopInput input) {
+        requireAdmin(who);
+        if(input.subtitle()==null || input.subtitle().isEmpty() ||
+            input.subtitle().codePoints().allMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c) || c==0xfeff))
+            throw fail(400,"Subtitle must not be blank.");
+        if(input.subtitle().length()>80) throw fail(400,"Subtitle must be 80 characters or fewer.");
+        if(input.subtitle().codePoints().anyMatch(Character::isISOControl)) throw fail(400,"Subtitle must be a single line without control characters.");
+        if(input.expectedVersion()==null || input.expectedVersion()<1 || input.requestId()==null ||
+            input.requestId().isBlank() || input.requestId().length()<10 || input.requestId().length()>100) throw fail(400,"A current version and request ID are required.");
+        return mutate(who,"shop",input.requestId(),input,()->{
+            var current=shop();
+            if(((Number)current.get("version")).longValue()!=input.expectedVersion()) throw fail(409,"Subtitle changed. Reload the saved subtitle before saving.");
+            String subtitle=input.subtitle().strip();
+            if(subtitle.equals(current.get("subtitle"))) return current;
+            db.update("UPDATE coffee_shop SET subtitle=?,version=version+1 WHERE id=1",subtitle);
+            var saved=shop();
+            event("*","shop.updated","shop",((Number)saved.get("version")).longValue(),Map.of());
+            return saved;
+        });
+    }
+
     private Map<String,Object> menuRow(ResultSet rs,int n) throws SQLException {
         var value=decode(rs.getString("data"));
         value.put("version",rs.getLong("version"));

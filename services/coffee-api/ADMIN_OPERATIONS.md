@@ -49,6 +49,36 @@ The keyboard Up/Down controls use `PATCH /api/admin/queue/move` with order ID, b
 - `GET /api/admin/event-health`: private transport mode, outbox lag, pending count and maximum retry attempts.
 - `GET /api/events`: one shared stream per mounted frontend session.
 
+## Website subtitle and customer navigation
+
+`GET /api/shop` now includes persisted `subtitle` and `version`. `PATCH /api/admin/shop`
+accepts `{subtitle, expectedVersion, requestId}`. Both the private route guard and
+domain method require a signed-in admin; the public edge still overwrites identity
+headers and enforces origin/rate limits. Subtitle must be nonblank, single-line,
+without control characters, and at most 80 UTF-16 code units. It is trimmed on save.
+Invalid input returns a specific 400 message; stale edits return 409. Request
+deduplication, the revision lock and the transactional outbox apply as for other
+catalog writes. `shop.updated` is a public revision-only invalidation, not an
+untrusted text/HTML broadcast. React renders the stored subtitle as literal text.
+
+The admin Settings page preserves unsaved drafts, labels conflicts and reports
+save/error feedback. Customer screens refetch shop settings on `shop.updated` and
+every stream reconnection, alongside menu and applicable order snapshots. A long
+subtitle is ellipsized in a narrow header with the full text retained in the DOM
+and title; it does not crowd out Account or Settings.
+
+Migration `004_shop_subtitle.sql` creates only a singleton settings row with the
+existing `neighborhood counter, pickup only` default. It does not replace or reset
+orders/menu. The development post-merge migration runner applies it idempotently;
+there is no production/startup DDL.
+
+Customer header actions are Account and Settings only. Menu, Crew, Order and cart
+remain scene shortcuts. Staff Rail and the admin workspace are reachable through
+Account. Near-16:9 desktops retain the side rail; other ratios reserve a separate
+bottom dock, with a separate right-hand dock on short landscape phones. These
+controls do not cover the artwork or require page scrolling; drawers retain
+internal scrolling. Internal order identifiers are unchanged.
+
 Domain errors return `{code,error}` using 400 invalid input, 403 permission, 404 absent/unowned, 409 stale/conflicting request, 429 limits, 503 unavailable required capability. The unchanged edge/security layer may return its existing `{error}` envelope for origin/identity/permission failures.
 
 ## Reconnect strategy: full authorized snapshots, no replay
@@ -99,3 +129,31 @@ pnpm --filter @workspace/scripts run check-coffee
 Domain checks use real development PostgreSQL, uniquely identified fixtures, independent concurrent connections, and cleanup in `finally`. They cover permissions, owned cancellation/preparation race, every admin state transition, no-op/reopen/audit, idempotency, queue permutation/staleness/concurrency and >100-ticket membership, uncapped cursor history, catalog version conflicts, immutable archived attribution, quantities, empty reports and DST dates. Checks fabricate paid **DB-only test fixtures**, never payment API behavior. HTTP checks through the public edge verify forged-header rejection, cross-site mutation rejection, unowned 404 and SSE connected transport disclosure. A real signed-in browser pass verifies persisted menu/order changes and responsive navigation. Real broker failure/restart/multi-replica scenarios remain unverified because no broker was provisioned.
 
 Final development evidence: 166 domain assertions passed; the full workspace typecheck passed; the signed-in desktop/mobile browser journey passed (create/edit/reload menu item, server-priced practice checkout, audited inprogress/complete, queue removal, archive). A briefly stale audit cache observed by that pass was corrected by installing canonical mutation responses using generated query keys before invalidation. Browser tests left no privileged fixture account, menu item or order behind. No app code or user data was published.
+
+### Subtitle/navigation verification
+
+The updated domain suite passes 178 assertions, including admin-only subtitle
+writes, ordinary/Unicode blank input, length/control-character validation, version
+conflicts, deduplication, database-backed reads and transactional shop events.
+Workspace typecheck and the frontend production build passed.
+
+Public-edge HTTP checks confirmed forged guest-role rejection, cross-site
+rejection, clear invalid-subtitle errors and stale-write conflicts. A fresh
+development admin and an independent signed-cookie guest received actual
+`shop.updated`, `menu.updated`, `queue.updated` and `order.updated` SSE events.
+HTTP regressions verified menu edits, practice placement, owned placed
+cancellation, rejection after preparation, priority movement, readiness without
+collection/payment/loyalty, zero practice sales and disabled real payments.
+
+The browser verified independent-session subtitle updates without reload, literal
+markup rendering, blank validation and retention after reload. Screenshots checked
+1440×810, 768×1024, 390×844 and 844×390. The continuation was interrupted and could
+not resume; forced browser reconnect recovery, the remaining viewport matrix and
+the full menu/order browser journey were not completed. The user requested
+immediate handoff and accepted the implemented changes. Existing snapshot
+reconnect logic remains in place. No full standalone restart-persistence exercise
+or real-broker/multi-replica test is claimed.
+
+All temporary privileged accounts and identified test menu/orders were removed,
+and the original subtitle restored. Existing customer order/menu records were
+not reset. Nothing was published.

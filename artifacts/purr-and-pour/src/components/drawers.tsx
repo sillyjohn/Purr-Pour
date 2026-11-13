@@ -308,7 +308,7 @@ export function SettingsDrawer({ open, onClose, me, pets }: { open: boolean; onC
 }
 
 /* ================= ACCOUNT ================= */
-export function AccountDrawer({ open, onClose, me }: { open: boolean; onClose: () => void; me?: Customer }) {
+export function AccountDrawer({ open, onClose, me, onStaff }: { open: boolean; onClose: () => void; me?: Customer; onStaff: () => void }) {
   const { user, isSignedIn } = useUser();
   const { signOut } = useClerk();
   return (
@@ -320,6 +320,7 @@ export function AccountDrawer({ open, onClose, me }: { open: boolean; onClose: (
           <p>Completed orders: <span className="text-[hsl(var(--lamp))]" data-testid="text-account-orders">{me?.completedOrders ?? 0}</span></p>
           <p>Role: {me?.role ?? "customer"}</p>
           {me?.role === "admin" && <Link href="/admin" className={chalkBtn} data-testid="link-account-admin">Open admin workspace</Link>}
+          {(me?.role === "admin" || me?.role === "staff") && <button className={chalkBtn} onClick={onStaff} data-testid="button-account-staff">Open staff Rail</button>}
           <button className={chalkBtn} onClick={() => signOut({ redirectUrl: basePath || "/" })} data-testid="button-sign-out">Sign out</button>
         </div>
       ) : (

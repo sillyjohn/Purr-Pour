@@ -31,6 +31,8 @@ public class CoffeeController {
         @NotNull @Min(1) Long catalogRevision,
         @NotEmpty @Size(max=20) List<@Valid OrderLineInput> lines) {}
     public record PreferencesInput(@Size(max=80) String selectedPet, Boolean reducedMotion, Boolean soundEnabled) {}
+    public record ShopInput(String subtitle, @NotNull @Min(1) Long expectedVersion,
+        @NotBlank @Size(min=10,max=100) String requestId) {}
     public record VersionInput(@NotNull @Min(1) Long expectedVersion, @NotBlank @Size(min=10,max=100) String requestId) {}
     public record OrderStatusInput(
         @NotNull @Pattern(regexp="placed|inprogress|complete|cancelled") String status,
@@ -56,9 +58,16 @@ public class CoffeeController {
 
     @GetMapping("/shop")
     public Map<String, Object> shop() {
-        return Map.of("name", "Purr & Pour", "currency", "USD",
+        var shop = new java.util.LinkedHashMap<>(store.shop());
+        shop.putAll(Map.of("name", "Purr & Pour", "currency", "USD",
             "announcement", "Good coffee. Better company.", "paymentEnabled", false,
-            "rabbitEnabled", events.rabbitEnabled(), "practiceMode", true, "pickupMinutes", 10);
+            "rabbitEnabled", events.rabbitEnabled(), "practiceMode", true, "pickupMinutes", 10));
+        return shop;
+    }
+    @PatchMapping("/admin/shop")
+    public Map<String,Object> updateShop(@AuthenticationPrincipal Identity who,@Valid @RequestBody ShopInput input) {
+        store.updateShop(who,input);
+        return shop();
     }
     @GetMapping("/menu") public Map<String, Object> menu() { return store.catalog(false); }
     @GetMapping("/pets") public List<Map<String, Object>> pets() { return store.pets(); }

@@ -1,4 +1,4 @@
-export const ADMIN_SECTIONS = ["orders", "queue", "menu", "analytics", "customer", "structure"] as const;
+export const ADMIN_SECTIONS = ["orders", "queue", "menu", "analytics", "settings", "customer", "structure"] as const;
 export type AdminSection = typeof ADMIN_SECTIONS[number];
 
 // Trust only the identity returned by the server, never URL flags or user-editable metadata.

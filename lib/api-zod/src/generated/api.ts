@@ -17,8 +17,50 @@ export const HealthCheckResponse = zod.object({
 })
 
 
+export const getShopResponseSubtitleMax = 80;
+
+
+
+
 export const GetShopResponse = zod.object({
   "name": zod.string(),
+  "subtitle": zod.string().min(1).max(getShopResponseSubtitleMax),
+  "version": zod.number().int().min(1),
+  "currency": zod.string(),
+  "announcement": zod.string(),
+  "paymentEnabled": zod.boolean(),
+  "rabbitEnabled": zod.boolean(),
+  "practiceMode": zod.boolean(),
+  "pickupMinutes": zod.number().int()
+})
+
+
+/**
+ * @summary Admin-only version-checked subtitle edit
+ */
+export const updateShopBodySubtitleMax = 80;
+
+
+export const updateShopBodyRequestIdMin = 10;
+export const updateShopBodyRequestIdMax = 100;
+
+
+
+export const UpdateShopBody = zod.object({
+  "subtitle": zod.string().min(1).max(updateShopBodySubtitleMax),
+  "expectedVersion": zod.number().int().min(1),
+  "requestId": zod.string().min(updateShopBodyRequestIdMin).max(updateShopBodyRequestIdMax)
+})
+
+export const updateShopResponseSubtitleMax = 80;
+
+
+
+
+export const UpdateShopResponse = zod.object({
+  "name": zod.string(),
+  "subtitle": zod.string().min(1).max(updateShopResponseSubtitleMax),
+  "version": zod.number().int().min(1),
   "currency": zod.string(),
   "announcement": zod.string(),
   "paymentEnabled": zod.boolean(),

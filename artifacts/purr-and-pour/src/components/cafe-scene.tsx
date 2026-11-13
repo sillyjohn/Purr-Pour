@@ -33,6 +33,7 @@ export function CafeScene({
   const boardItems = menu.slice(0, 10);
   const kind = pet ? spriteKind(pet) : "ginger";
   return (
+    <>
     <main className="cafe-playfield" aria-label="Purr & Pour cafe">
       <div className="cafe-wall" aria-hidden="true">
         <ArchedWindow reduced={reduced} />
@@ -82,13 +83,6 @@ export function CafeScene({
         </ul>
       </section>
 
-      <div className="scene-action-rail" aria-label="Cafe shortcuts">
-          <button id="scene-menu" onClick={onMenu} aria-label="Browse menu" data-testid="scene-menu"><Plus size={16} /><span className="font-pixel">Menu</span></button>
-        <button onClick={onPets} aria-label="Meet the crew" data-testid="scene-pets"><PawPrint size={16} /><span className="font-pixel">Crew</span></button>
-        <button onClick={onOrders} aria-label="Your tickets" data-testid="scene-orders"><ClipboardList size={16} /><span className="font-pixel">Tickets</span></button>
-        <button onClick={onCart} aria-label={`Open tab, ${cartCount} items`} data-testid="scene-cart"><ShoppingBag size={16} /><span className="font-number text-xl">{cartCount}</span></button>
-      </div>
-
       <div className="cafe-floor" aria-hidden="true" />
       <section className="cafe-station" aria-label="Coffee station and barista">
         <img className="cafe-station-art" src={asset("/scene/cafe-station-cutout.png")} alt="" aria-hidden="true" />
@@ -108,5 +102,12 @@ export function CafeScene({
         <span className="barista-name font-pixel"><strong>{pet?.name ?? "Miso"}</strong> <small>on shift</small></span>
       </section>
     </main>
+      <nav className="scene-action-rail" aria-label="Cafe shortcuts">
+        <button id="scene-menu" onClick={onMenu} aria-label="Browse menu" data-testid="scene-menu"><Plus size={18} /><span className="font-pixel">Menu</span></button>
+        <button onClick={onPets} aria-label="Meet the crew" data-testid="scene-pets"><PawPrint size={18} /><span className="font-pixel">Crew</span></button>
+        <button onClick={onOrders} aria-label="Your order" data-testid="scene-orders"><ClipboardList size={18} /><span className="font-pixel">Order</span></button>
+        <button className="rail-cart" onClick={onCart} aria-label={`Open tab, ${cartCount} items`} data-testid="scene-cart"><ShoppingBag size={18} /><span key={cartCount} className="rail-count font-number anim-pop">{cartCount}</span></button>
+      </nav>
+    </>
   );
 }

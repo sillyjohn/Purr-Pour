@@ -31,7 +31,7 @@ export function LiveData({children}: {children: ReactNode}) {
       setStatus(navigator.onLine ? "reconnecting" : "offline");
       source = new EventSource(`${basePath}/api/events`, {withCredentials: true});
       source.addEventListener("connected", () => {attempt = 0; void resync();});
-      for (const name of ["order.updated", "queue.updated", "menu.updated"]) {
+      for (const name of ["order.updated", "queue.updated", "menu.updated", "shop.updated"]) {
         source.addEventListener(name, (ev) => {
           try {
             const event = JSON.parse((ev as MessageEvent).data);

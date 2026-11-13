@@ -17,14 +17,13 @@ import {
   type Order,
   type Pet,
 } from "@workspace/api-client-react";
-import { ShoppingBag, Settings2, UserRound, ClipboardList, PencilRuler, RotateCw, Lock, Check } from "lucide-react";
+import { Settings2, UserRound, RotateCw, Lock, Check } from "lucide-react";
 import { PetSprite, usePetMachine } from "@/components/pet-sprite";
 import { AccountDrawer, AdminDrawer, CartDrawer, ChalkDrawer, SettingsDrawer, StaffDrawer, type DrawerName } from "@/components/drawers";
 import { CafeScene } from "@/components/cafe-scene";
 import { STATUS_LINES, apiError, asset, basePath, blip, money, spriteKind, type CartLine } from "@/lib/cafe";
 import { BARISTA_GREETING, resolveWelcomeName } from "@/lib/welcome";
 import {useLiveStatus} from "@/hooks/live-data";
-import {Link} from "wouter";
 import {installOrder} from "@/lib/live-cache";
 
 const CART_KEY = "purr-pour-cart";
@@ -119,7 +118,7 @@ function OrderTicket({ o }: { o: Order }) {
   return (
     <li className="bg-card px-border p-4" data-testid={`card-order-${o.id}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-pixel text-xl">Ticket <span className="font-number text-2xl">#{o.number}</span></p>
+        <p className="font-pixel text-xl">Order <span className="font-number text-2xl">#{o.number}</span></p>
         <div className="flex gap-2">
           {o.practice && <span className="font-pixel bg-[hsl(var(--lamp))] px-2 py-0.5 text-xs">PRACTICE - no charge</span>}
           <span className="font-number text-muted-foreground text-lg">{new Date(o.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
@@ -250,7 +249,7 @@ export default function Cafe() {
     );
   };
 
-  const navBtn = "px-btn font-pixel bg-card flex items-center gap-1.5 px-3 py-2 text-sm";
+  const navBtn = "cafe-header-btn px-btn font-pixel bg-card flex items-center gap-1.5 px-3 py-2 text-sm";
 
   return (
     <div className="cafe-root">
@@ -258,27 +257,18 @@ export default function Cafe() {
 
       {/* ---------- top bar ---------- */}
       <header className="sticky top-0 z-40 border-b-4 border-[hsl(var(--walnut))] bg-[hsl(var(--wall)/.92)] backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <div className="cafe-header-bar mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <img src={asset("/logo.svg")} alt="" className="pixelated h-9 w-9" />
           <div className="mr-auto leading-none">
             <p className="font-pixel text-xl font-bold" data-testid="text-shop-name">{shop.data?.name ?? "Purr & Pour"}</p>
-            <p className="font-chalk text-muted-foreground text-base">neighborhood counter, pickup only</p>
+            <p className="cafe-subtitle font-chalk text-muted-foreground text-base" title={shop.data?.subtitle} data-testid="text-shop-subtitle">{shop.data?.subtitle ?? "neighborhood counter, pickup only"}</p>
           </div>
           <span className="hidden items-center gap-1.5 text-xs sm:flex font-pixel" title="Live order updates" data-testid="status-live">
             <span className={`h-2 w-2 ${live === "connected" ? "bg-[hsl(140_45%_40%)]" : "bg-[hsl(var(--lamp))]"}`} />
             {live}
           </span>
-          <button className={navBtn} onClick={() => setDrawer("menu")} data-testid="button-open-menu"><span className="font-pixel">Menu</span></button>
-          <button className={`${navBtn} hidden sm:flex`} onClick={() => setDrawer("orders")} data-testid="button-open-orders"><ClipboardList size={16} /><span className="hidden md:inline">Tickets</span></button>
-          <button className={`${navBtn} hidden sm:flex`} onClick={() => setDrawer("pets")} data-testid="button-open-pets"><span className="font-pixel">Crew</span></button>
-          {isStaff && <button className={navBtn} onClick={() => setDrawer("staff")} data-testid="button-open-staff"><ClipboardList size={16} /><span className="hidden md:inline">Rail</span></button>}
-          {role === "admin" && <Link className={navBtn} href="/admin/orders" data-testid="button-open-admin"><PencilRuler size={16} /><span className="hidden md:inline">Admin</span></Link>}
           <button className={navBtn} aria-label="Settings" onClick={() => setDrawer("settings")} data-testid="button-open-settings"><Settings2 size={16} /></button>
-          <button className={navBtn} aria-label="Account" onClick={() => setDrawer("account")} data-testid="button-open-account"><UserRound size={16} /><span className="hidden md:inline">{me.data?.signedIn ? me.data.name.split(" ")[0] || "You" : "Sign in"}</span></button>
-          <button className={`${navBtn} !bg-primary text-primary-foreground`} onClick={() => setDrawer("cart")} data-testid="button-open-cart" aria-label={`Open tab, ${cartCount} items`}>
-            <ShoppingBag size={16} />
-            <span key={cartCount} className="anim-pop font-number text-xl">{cartCount}</span>
-          </button>
+          <button className={navBtn} aria-label={me.data?.signedIn ? "Account" : "Sign in"} onClick={() => setDrawer("account")} data-testid="button-open-account"><UserRound size={16} /><span className="hidden md:inline">{me.data?.signedIn ? me.data.name.split(" ")[0] || "You" : "Sign in"}</span></button>
         </div>
       </header>
 
@@ -378,7 +368,7 @@ export default function Cafe() {
         )}
       </ChalkDrawer>
 
-      <ChalkDrawer open={drawer === "orders"} onClose={() => setDrawer(null)} title="Your Tickets" desc="Follow every cup from the rail to the pickup counter." testId="drawer-orders">
+      <ChalkDrawer open={drawer === "orders"} onClose={() => setDrawer(null)} title="Your Order" desc="Follow every cup from the rail to the pickup counter." testId="drawer-orders">
         {orders.isLoading ? (
           <div className="space-y-4">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse border-2 border-[hsl(var(--chalk-ink)/.15)]" />)}</div>
         ) : orders.isError ? (
@@ -386,15 +376,15 @@ export default function Cafe() {
         ) : (orders.data?.items ?? []).length === 0 ? (
           <div className="py-8 text-center">
             <PetSprite kind={activeKind} px={72} state="sleep" />
-            <p className="font-pixel mt-2 text-xl text-[hsl(var(--lamp))]">No tickets yet.</p>
-            <p className="mt-1 text-lg text-[hsl(var(--chalk-ink)/.7)]">A practice ticket runs through the live kitchen queue. No charge.</p>
+            <p className="font-pixel mt-2 text-xl text-[hsl(var(--lamp))]">No orders yet.</p>
+            <p className="mt-1 text-lg text-[hsl(var(--chalk-ink)/.7)]">A practice order runs through the live kitchen queue. No charge.</p>
             <button className="font-pixel mt-4 min-h-11 border-2 border-[hsl(var(--lamp))] px-4 py-2" onClick={() => setDrawer("menu")} data-testid="button-orders-menu">Browse the board</button>
           </div>
         ) : (
           <><ul className="space-y-4">{(ordersCursor ? olderOrders.data?.items : orders.data?.items)?.map((o) => <OrderTicket key={o.id} o={o} />)}</ul>
             {olderOrders.isError && <p role="alert">{apiError(olderOrders.error)}</p>}
-            {ordersCursor && <button className="font-pixel min-h-11" onClick={() => setOrdersCursor(undefined)}>Newest tickets</button>}
-            {(ordersCursor ? olderOrders.data?.nextCursor : orders.data?.nextCursor) && <button className="font-pixel min-h-11" onClick={() => setOrdersCursor((ordersCursor ? olderOrders.data?.nextCursor : orders.data?.nextCursor) ?? undefined)}>Older tickets</button>}</>
+            {ordersCursor && <button className="font-pixel min-h-11" onClick={() => setOrdersCursor(undefined)}>Newest orders</button>}
+            {(ordersCursor ? olderOrders.data?.nextCursor : orders.data?.nextCursor) && <button className="font-pixel min-h-11" onClick={() => setOrdersCursor((ordersCursor ? olderOrders.data?.nextCursor : orders.data?.nextCursor) ?? undefined)}>Older orders</button>}</>
         )}
       </ChalkDrawer>
 
@@ -403,10 +393,10 @@ export default function Cafe() {
           setDrawer("orders");
           statusRef.current.set(o.id, o.status);
           pet.send("BREW");
-          say(`Ticket #${o.number}${o.practice ? " (practice)" : ""}. ${STATUS_LINES[o.status] ?? ""}`);
+          say(`Order #${o.number}${o.practice ? " (practice)" : ""}. ${STATUS_LINES[o.status] ?? ""}`);
         }} />
       <SettingsDrawer open={drawer === "settings"} onClose={() => setDrawer(null)} me={me.data} pets={petList} />
-      <AccountDrawer open={drawer === "account"} onClose={() => setDrawer(null)} me={me.data} />
+      <AccountDrawer open={drawer === "account"} onClose={() => setDrawer(null)} me={me.data} onStaff={() => setDrawer("staff")} />
       {isStaff && <StaffDrawer open={drawer === "staff"} onClose={() => setDrawer(null)} enabled={isStaff} />}
     </div>
   );

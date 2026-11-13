@@ -8,6 +8,13 @@
 
 export interface Shop {
   name: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  subtitle: string;
+  /** @minimum 1 */
+  version: number;
   currency: string;
   announcement: string;
   paymentEnabled: boolean;

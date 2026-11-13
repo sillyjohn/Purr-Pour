@@ -33,6 +33,24 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Shop" }
+  /admin/shop:
+    patch:
+      operationId: updateShop
+      summary: Admin-only version-checked subtitle edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShopInput" }
+      responses:
+        "200":
+          description: Saved shop settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shop" }
+        "400": { description: "Subtitle must be nonblank, single-line and at most 80 characters" }
+        "403": { description: Admin access required }
+        "409": { description: Shop version changed }
   /menu:
     get:
       operationId: getMenu
@@ -338,11 +356,21 @@ components:
             pending: { type: integer }
             maxAttempts: { type: integer }
             oldestPendingSeconds: { type: integer }
+    ShopInput:
+      type: object
+      additionalProperties: false
+      required: [subtitle, expectedVersion, requestId]
+      properties:
+        subtitle: { type: string, minLength: 1, maxLength: 80 }
+        expectedVersion: { type: integer, minimum: 1 }
+        requestId: { type: string, minLength: 10, maxLength: 100 }
     Shop:
       type: object
-      required: [name, currency, announcement, paymentEnabled, rabbitEnabled, practiceMode, pickupMinutes]
+      required: [name, subtitle, version, currency, announcement, paymentEnabled, rabbitEnabled, practiceMode, pickupMinutes]
       properties:
         name: { type: string }
+        subtitle: { type: string, minLength: 1, maxLength: 80 }
+        version: { type: integer, minimum: 1 }
         currency: { type: string }
         announcement: { type: string }
         paymentEnabled: { type: boolean }

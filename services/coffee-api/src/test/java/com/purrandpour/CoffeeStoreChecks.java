@@ -40,6 +40,26 @@ public final class CoffeeStoreChecks {
         var source=new DriverManagerDataSource(System.getenv("COFFEE_JDBC_URL"),System.getenv("COFFEE_DB_USER"),System.getenv("COFFEE_DB_PASSWORD"));
         db=new JdbcTemplate(source);
         store=new CoffeeStore(db,new ObjectMapper().findAndRegisterModules(),new TransactionTemplate(new DataSourceTransactionManager(source)));
+        // Roll back shared shop settings and outbox/request fixtures after focused checks.
+        new TransactionTemplate(new DataSourceTransactionManager(source)).execute(t -> {
+            var initial=store.shop();long sv=version(initial);
+            fails(403,()->store.updateShop(owner,new CoffeeController.ShopInput("Denied",sv,request())));
+            fails(403,()->store.updateShop(staff,new CoffeeController.ShopInput("Denied",sv,request())));
+            fails(400,()->store.updateShop(admin,new CoffeeController.ShopInput("   ",sv,request())));
+            fails(400,()->store.updateShop(admin,new CoffeeController.ShopInput("\u00a0\u2007\u202f\ufeff",sv,request())));
+            fails(400,()->store.updateShop(admin,new CoffeeController.ShopInput("x".repeat(81),sv,request())));
+            fails(400,()->store.updateShop(admin,new CoffeeController.ShopInput("Two\nlines",sv,request())));
+            var input=new CoffeeController.ShopInput("<b>Checks & coffee</b>",sv,request());
+            var saved=store.updateShop(admin,input);
+            check(saved.get("subtitle").equals(input.subtitle()),"Subtitle stored as literal text");
+            check(version(saved)==sv+1,"Shop version increments");
+            var anotherStore=new CoffeeStore(new JdbcTemplate(source),new ObjectMapper().findAndRegisterModules(),new TransactionTemplate(new DataSourceTransactionManager(source)));
+            check(anotherStore.shop().equals(saved),"Shop reads database, not instance memory");
+            check(store.updateShop(admin,input).equals(store.decode(store.encode(saved))),"Shop retry deduplicated");
+            fails(409,()->store.updateShop(admin,new CoffeeController.ShopInput("Stale",sv,request())));
+            check(db.queryForObject("SELECT count(*) FROM coffee_outbox WHERE payload->>'type'='shop.updated' AND (payload->>'aggregateVersion')::bigint=?",Integer.class,version(saved))>0,"Shop event committed with update");
+            t.setRollbackOnly();return null;
+        });
         try {
             String menu=(String)store.saveMenu(admin,null,item(prefix,"coffee",null)).get("id");
             var o=place(menu,3);String id=(String)o.get("id");
