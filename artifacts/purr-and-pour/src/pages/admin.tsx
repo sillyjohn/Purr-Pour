@@ -44,7 +44,7 @@ export default function AdminPage() {
   const [location] = useLocation();
   useEffect(() => {
     const title = document.title;
-    document.title = "Admin preview · Purr & Pour";
+    document.title = "Café operations · Purr & Pour";
     return () => {document.title = title;};
   }, []);
   if (!isLoaded) return <AdminLoading />;
@@ -53,7 +53,7 @@ export default function AdminPage() {
   if (identity.isPending || !identity.data) return <AdminLoading />;
   if (!isAdminIdentity(identity.data)) return <AccessMessage title="Admin access required">
     <p data-testid="text-admin-denied">You’re signed in, but this account does not have the café’s admin role. Customers and staff cannot open this workspace.</p>
-    <p>Ask the café owner to grant access to your account. Public prototype credentials do not grant permission.</p>
+    <p>Ask the café owner to grant access to your account.</p>
     <button type="button" className="font-pixel underline" onClick={() => {void signOut({redirectUrl: basePath || "/"});}} data-testid="button-denied-signout">Sign out to use another account</button>
   </AccessMessage>;
   if (location === "/admin" || location === "/admin/") return <Redirect to="/admin/orders" replace />;

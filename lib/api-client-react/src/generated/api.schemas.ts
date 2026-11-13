@@ -5,6 +5,18 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type EventHealthDelivery = {
+  pending: number;
+  maxAttempts: number;
+  oldestPendingSeconds: number;
+};
+
+export interface EventHealth {
+  rabbitConfigured: boolean;
+  mode: string;
+  delivery: EventHealthDelivery;
+}
+
 export interface Shop {
   name: string;
   currency: string;
@@ -33,7 +45,19 @@ export interface MenuItem {
   available: boolean;
   icon: string;
   badge: string;
+  version: number;
+  archived: boolean;
+  catalogRevision: number;
 }
+
+export type MenuItemInputCategory = typeof MenuItemInputCategory[keyof typeof MenuItemInputCategory];
+
+
+export const MenuItemInputCategory = {
+  coffee: 'coffee',
+  tea: 'tea',
+  treats: 'treats',
+} as const;
 
 export interface MenuItemInput {
   /**
@@ -49,7 +73,18 @@ export interface MenuItemInput {
      */
   priceCents: number;
   available: boolean;
+  category: MenuItemInputCategory;
+  /**
+     * @minLength 10
+     * @maxLength 100
+     */
+  requestId: string;
 }
+
+export type MenuItemUpdate = MenuItemInput & {
+  /** @minimum 1 */
+  expectedVersion: number;
+};
 
 export interface Pet {
   id: string;
@@ -130,6 +165,8 @@ export interface OrderInput {
      * @maxLength 100
      */
   requestId: string;
+  /** @minimum 1 */
+  catalogRevision: number;
   /**
      * @minItems 1
      * @maxItems 20
@@ -143,18 +180,32 @@ export interface OrderLine {
   unitPriceCents: number;
   milk: string;
   temperature: string;
+  /** @nullable */
+  menuItemId: string | null;
+  category: string;
 }
 
 export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
 
 
 export const OrderStatus = {
-  accepted: 'accepted',
-  preparing: 'preparing',
-  ready: 'ready',
-  collected: 'collected',
+  placed: 'placed',
+  inprogress: 'inprogress',
+  complete: 'complete',
   cancelled: 'cancelled',
 } as const;
+
+export interface HistoryEntry {
+  status: string;
+  /** @nullable */
+  beforeStatus?: string | null;
+  at: string;
+  version: number;
+  actor?: string;
+  role?: string;
+  reason?: string;
+  requestId?: string;
+}
 
 export interface Order {
   id: string;
@@ -166,6 +217,21 @@ export interface Order {
   practice: boolean;
   paymentStatus: string;
   notes: string;
+  updatedAt: string;
+  version: number;
+  legacyCollected: boolean;
+  /** @nullable */
+  firstStartedAt?: string | null;
+  /** @nullable */
+  latestReadyAt?: string | null;
+  /** @nullable */
+  latestStartedAt?: string | null;
+  /** @nullable */
+  firstReadyAt?: string | null;
+  queueVersion: number;
+  /** @nullable */
+  queuePosition: number | null;
+  history: HistoryEntry[];
   lines: OrderLine[];
 }
 
@@ -173,17 +239,135 @@ export type OrderStatusInputStatus = typeof OrderStatusInputStatus[keyof typeof 
 
 
 export const OrderStatusInputStatus = {
-  preparing: 'preparing',
-  ready: 'ready',
-  collected: 'collected',
+  placed: 'placed',
+  inprogress: 'inprogress',
+  complete: 'complete',
   cancelled: 'cancelled',
 } as const;
 
-export interface OrderStatusInput {
+export interface VersionInput {
+  /** @minimum 1 */
+  expectedVersion: number;
+  /**
+     * @minLength 10
+     * @maxLength 100
+     */
+  requestId: string;
+}
+
+export type OrderStatusInput = VersionInput & {
   status: OrderStatusInputStatus;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  reason: string;
+};
+
+export interface MenuCatalog {
+  revision: number;
+  items: MenuItem[];
+}
+
+export interface OrderPage {
+  /** @nullable */
+  nextCursor: string | null;
+  items: Order[];
+}
+
+export interface QueueSnapshot {
+  queueVersion: number;
+  orders: Order[];
+}
+
+export interface QueueInput {
+  /** @minimum 1 */
+  expectedQueueVersion: number;
+  /**
+     * @minLength 10
+     * @maxLength 100
+     */
+  requestId: string;
+  orderIds: string[];
+}
+
+export interface QueueMoveInput {
+  /** @minimum 1 */
+  expectedQueueVersion: number;
+  /** @maxLength 80 */
+  orderId: string;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  beforeOrderId: string | null;
+  /**
+     * @minLength 10
+     * @maxLength 100
+     */
+  requestId: string;
+}
+
+export type AnalyticsPeriod = {
+  start: string;
+  end: string;
+};
+
+export interface SalesAggregate {
+  id: string;
+  name: string;
+  category: string;
+  units: number;
+  salesCents: number;
+}
+
+export interface VolumeAggregate {
+  label: string;
+  orders: number;
+}
+
+export interface Analytics {
+  period: AnalyticsPeriod;
+  timezone: string;
+  generatedAt: string;
+  definitions: string;
+  eligibleOrders: number;
+  unitsSold: number;
+  grossItemSalesCents: number;
+  orderVolume: number;
+  excludedCount: number;
+  practiceCount: number;
+  rankings: SalesAggregate[];
+  categoryTotals: SalesAggregate[];
+  byHour: VolumeAggregate[];
+  byDay: VolumeAggregate[];
+  statusCounts: VolumeAggregate[];
 }
 
 export interface HealthStatus {
   status: string;
 }
+
+export type GetOrdersParams = {
+cursor?: string;
+status?: string;
+start?: string;
+end?: string;
+};
+
+export type GetStaffOrdersParams = {
+cursor?: string;
+status?: string;
+/**
+ * @maxLength 80
+ */
+search?: string;
+start?: string;
+end?: string;
+};
+
+export type GetAnalyticsParams = {
+start?: string;
+end?: string;
+};
 

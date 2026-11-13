@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MenuItemInputCategory } from './menuItemInputCategory';
 
 export interface MenuItemInput {
   /**
@@ -20,4 +21,10 @@ export interface MenuItemInput {
      */
   priceCents: number;
   available: boolean;
+  category: MenuItemInputCategory;
+  /**
+     * @minLength 10
+     * @maxLength 100
+     */
+  requestId: string;
 }

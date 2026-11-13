@@ -9,9 +9,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Cafe from "@/pages/cafe";
 import AdminPage, { AuthContinue } from "@/pages/admin";
+import {LiveData} from "@/hooks/live-data";
 import { Route, Switch, useLocation, Router as WouterRouter } from "wouter";
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 0, refetchInterval: 30_000, refetchOnWindowFocus: true, retry: 1 } } });
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -150,7 +151,7 @@ function ClerkProviderWithRoutes() {
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
         <TooltipProvider>
-          <RoutedErrorBoundary>
+          <LiveData><RoutedErrorBoundary>
             <Switch>
               <Route path="/" component={Cafe} />
               <Route path="/sign-in/*?" component={SignInPage} />
@@ -159,7 +160,7 @@ function ClerkProviderWithRoutes() {
               <Route path="/admin/*?" component={AdminPage} />
               <Route component={NotFound} />
             </Switch>
-          </RoutedErrorBoundary>
+          </RoutedErrorBoundary></LiveData>
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>

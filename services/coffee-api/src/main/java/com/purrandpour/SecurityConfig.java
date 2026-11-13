@@ -52,6 +52,7 @@ public class SecurityConfig {
                 if (!List.of("customer", "staff", "admin").contains(role == null ? "" : role)) role = "customer";
                 String name = req.getHeader("X-Coffee-Name");
                 boolean signedIn = id.startsWith("user:");
+                if (!signedIn) role = "customer";
                 var identity = new Identity(id, role, name == null ? "Friend" : name, signedIn);
                 var auth = new UsernamePasswordAuthenticationToken(identity, null,
                         List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())));

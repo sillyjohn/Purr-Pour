@@ -18,6 +18,8 @@ pnpm --filter @workspace/api-server run start
 
 Apply `src/main/resources/schema.sql` explicitly to a **new development database** before first startup. It creates the application schema and seeds example menu items/pet designs. It preserves existing menu data. The application never runs startup DDL. The workspace development database has already been initialized.
 
+Then apply the versioned development migrations using `pnpm --filter @workspace/scripts run migrate-coffee-dev`. Existing development data has been migrated. See [ADMIN_OPERATIONS.md](ADMIN_OPERATIONS.md) for live admin contracts, reporting definitions, reconnect semantics, regression checks and rollout boundaries.
+
 Environment:
 
 - `DATABASE_URL`: PostgreSQL connection, consumed by the edge and translated to JDBC configuration at runtime.
@@ -25,6 +27,8 @@ Environment:
 - Clerk variables: provisioned by the authentication integration.
 - `SESSION_SECRET`: optional dedicated guest-cookie signing secret. If absent, a domain-separated signing key is derived from the existing Clerk secret, so guest cookies survive process restarts.
 - `RABBITMQ_URL`: optional AMQP/AMQPS connection for the real RabbitMQ transport.
+- `SHOP_TIMEZONE`: required for analytics. The owner selected `America/Los_Angeles` (US Pacific).
+- `COFFEE_REQUIRE_RABBITMQ=true`: refuse startup without a broker. Production requires RabbitMQ by default; an explicitly single-process practice-only deployment may set `COFFEE_ALLOW_LOCAL_PRACTICE=true`. Never use local mode for multiple replicas.
 
 The edge generates a private internal gateway key at startup and passes it to its child JVM. Spring binds to `127.0.0.1:8091`, and refuses requests without the key. **Do not expose the Spring port publicly or forward client-supplied identity headers.** The public API is the authenticated edge.
 
@@ -58,8 +62,8 @@ SSE subscriptions are scoped to the signed-in identity or signed guest cookie. S
 
 Stripe is not connected. Real order attempts return HTTP 503 **without taking payment or creating a fulfillable order**. The interface offers clearly labeled practice orders only. No card inputs, wallet buttons, fake payment completion, outbound email/SMS, or live coffee fulfillment are provided.
 
-Practice orders persist and automatically advance to preparing after about 6 seconds and ready after about 16 seconds. They never become paid orders and never earn loyalty.
+Practice orders persist in the staff-controlled queue; automatic advancement is disabled. They never become paid orders and never earn loyalty. Complete means ready for pickup, not collected.
 
-Only orders with `practice=false`, `payment_status='paid'`, and `status='collected'` count toward loyalty. Miso is the starter; Mochi unlocks at 5 orders and Biscuit at 10. All designs can be previewed without claiming to own them.
+Only preserved historical pickup facts (`legacy_collected=true`) with `practice=false` and `payment_status='paid'` count toward loyalty. New readiness never creates a pickup fact; a new pickup-confirmation policy needs separate approval. Miso is the starter; Mochi unlocks at 5 orders and Biscuit at 10. All designs can be previewed without claiming to own them.
 
 Before accepting money, implement the connected Stripe product/price catalog and webhook-verified payment flow, taxes for the shop's actual locality, refund handling, verified contact notifications, and the chosen guest-to-account claim policy. Wallet eligibility must come from Stripe, not decorative Apple Pay/Google Pay buttons.

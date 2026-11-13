@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { HistoryEntry } from './historyEntry';
 import type { OrderLine } from './orderLine';
 import type { OrderStatus } from './orderStatus';
 
@@ -18,5 +19,20 @@ export interface Order {
   practice: boolean;
   paymentStatus: string;
   notes: string;
+  updatedAt: string;
+  version: number;
+  legacyCollected: boolean;
+  /** @nullable */
+  firstStartedAt?: string | null;
+  /** @nullable */
+  latestReadyAt?: string | null;
+  /** @nullable */
+  latestStartedAt?: string | null;
+  /** @nullable */
+  firstReadyAt?: string | null;
+  queueVersion: number;
+  /** @nullable */
+  queuePosition: number | null;
+  history: HistoryEntry[];
   lines: OrderLine[];
 }

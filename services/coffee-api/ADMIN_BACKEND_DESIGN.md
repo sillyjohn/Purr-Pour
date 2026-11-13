@@ -1,6 +1,6 @@
 # Purr & Pour — admin operations backend design
 
-**Status: proposed, not implemented.** This document accompanies the isolated admin frontend prototype. It does not change the live café, database, API contracts, authentication, payments, or existing order events.
+**Status: implemented in the development app.** This document preserves the approved design and its original proposal wording below. See [ADMIN_OPERATIONS.md](ADMIN_OPERATIONS.md) for the implemented contract, verification evidence, reconnect strategy, migration/rollout limits and unconfigured infrastructure. The canvas remains an isolated prototype. Nothing has been published or provisioned.
 
 ## 1. Confirmed product rules
 

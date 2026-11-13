@@ -16,4 +16,7 @@ export interface MenuItem {
   available: boolean;
   icon: string;
   badge: string;
+  version: number;
+  archived: boolean;
+  catalogRevision: number;
 }

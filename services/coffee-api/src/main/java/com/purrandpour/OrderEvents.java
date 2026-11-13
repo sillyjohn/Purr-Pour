@@ -37,6 +37,11 @@ public class OrderEvents {
     public OrderEvents(JdbcTemplate db, CoffeeStore store) {
         this.db = db; this.store = store;
         String url = System.getenv("RABBITMQ_URL");
+        if ((url == null || url.isBlank()) &&
+            ("true".equals(System.getenv("COFFEE_REQUIRE_RABBITMQ")) ||
+             ("production".equals(System.getenv("NODE_ENV")) && !"true".equals(System.getenv("COFFEE_ALLOW_LOCAL_PRACTICE"))))) {
+            throw new IllegalStateException("RabbitMQ is required. For an explicitly single-process practice-only deployment, set COFFEE_ALLOW_LOCAL_PRACTICE=true.");
+        }
         if (url != null && !url.isBlank()) {
             connection = new CachingConnectionFactory();
             connection.setUri(url);
@@ -54,7 +59,7 @@ public class OrderEvents {
             listener.setQueueNames(queue.getName());
             listener.setMessageListener((MessageListener) message -> {
                 var event = store.decode(new String(message.getBody(), java.nio.charset.StandardCharsets.UTF_8));
-                broadcast((String) event.get("owner"), (String) event.get("id"), event.get("order"));
+                broadcast((String) event.get("owner"), (String) event.get("id"), store.decode(store.encode(event.get("event"))));
             });
             listener.start();
             log.info("RabbitMQ fanout transport enabled");
@@ -64,11 +69,20 @@ public class OrderEvents {
     }
 
     public boolean rabbitEnabled() { return rabbit != null; }
+    public Map<String,Object> deliveryHealth() {
+        return db.queryForMap("""
+            SELECT count(*) AS pending,coalesce(max(attempts),0) AS "maxAttempts",
+              coalesce(extract(epoch FROM (now()-min(created_at))),0)::bigint AS "oldestPendingSeconds"
+            FROM coffee_outbox
+            """);
+    }
 
     public SseEmitter subscribe(Identity identity) {
         var group = subscribers.computeIfAbsent(identity.id(), k -> new CopyOnWriteArrayList<>());
         if (group.size() >= 5) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many open order streams");
-        var emitter = new SseEmitter(30 * 60 * 1000L);
+        // Reconnect through the edge every 25 seconds to revalidate session and
+        // trusted role (edge metadata cache lasts at most another 30 seconds).
+        var emitter = new SseEmitter(25_000L);
         var subscriber = new Subscriber(identity, emitter);
         group.add(subscriber);
         Runnable cleanup = () -> {
@@ -83,11 +97,11 @@ public class OrderEvents {
         return emitter;
     }
 
-    private void broadcast(String owner, String id, Object order) {
+    private void broadcast(String owner, String id, Map<String,Object> event) {
         for (var group : subscribers.values()) {
             for (var sub : group) {
-                if (!sub.identity().id().equals(owner) && !List.of("staff", "admin").contains(sub.identity().role())) continue;
-                try { sub.emitter().send(SseEmitter.event().id(id).name("order").data(order)); }
+                if (!"*".equals(owner) && !sub.identity().id().equals(owner) && !List.of("staff", "admin").contains(sub.identity().role())) continue;
+                try { sub.emitter().send(SseEmitter.event().id(id).name((String)event.get("type")).data(event)); }
                 catch (Exception e) { group.remove(sub); sub.emitter().complete(); }
             }
         }
@@ -97,11 +111,22 @@ public class OrderEvents {
     public void deliverOutbox() {
         // At-least-once publishing. Clients rehydrate rather than incrementing
         // loyalty counters from events, so a retried event cannot double-award.
-        var pending = db.queryForList("SELECT id,owner_id,payload FROM coffee_outbox ORDER BY created_at LIMIT 30");
+        String claim=java.util.UUID.randomUUID().toString();
+        var pending = db.queryForList("""
+            UPDATE coffee_outbox SET lease_until=now()+interval '150 seconds',claim=?
+            WHERE id IN (SELECT id FROM coffee_outbox
+              WHERE next_attempt_at<=now() AND (lease_until IS NULL OR lease_until<now())
+              ORDER BY created_at LIMIT 30 FOR UPDATE SKIP LOCKED)
+            RETURNING id,owner_id,payload,attempts
+            """,claim);
         for (var row : pending) {
             String id = (String) row.get("id");
-            var event = Map.of("id", id, "owner", row.get("owner_id"), "order", store.decode(row.get("payload").toString()));
             try {
+                var payload=store.decode(row.get("payload").toString());
+                if(payload==null || !List.of("order.updated","queue.updated","menu.updated").contains(payload.get("type"))) {
+                    throw new IllegalStateException("Unsupported event envelope");
+                }
+                var event = Map.of("id", id, "owner", row.get("owner_id"), "event", payload);
                 if (rabbit != null) {
                     var correlation = new CorrelationData(id);
                     byte[] bytes = store.encode(event).getBytes(java.nio.charset.StandardCharsets.UTF_8);
@@ -113,12 +138,15 @@ public class OrderEvents {
                     var confirm = correlation.getFuture().get(4, TimeUnit.SECONDS);
                     if (!confirm.isAck()) throw new IllegalStateException("Broker did not acknowledge event");
                 } else {
-                    broadcast((String) row.get("owner_id"), id, event.get("order"));
+                    broadcast((String) row.get("owner_id"), id, payload);
                 }
-                db.update("DELETE FROM coffee_outbox WHERE id=?", id);
+                db.update("DELETE FROM coffee_outbox WHERE id=? AND claim=?", id,claim);
             } catch (Exception e) {
-                log.warn("Order event delivery postponed; outbox retained ({})", e.getClass().getSimpleName());
-                break;
+                int attempts=((Number)row.get("attempts")).intValue()+1;
+                int delay=(int)Math.min(300,Math.pow(2,Math.min(attempts,9)));
+                db.update("UPDATE coffee_outbox SET attempts=?,next_attempt_at=now()+(? * interval '1 second'),lease_until=NULL,claim=NULL WHERE id=? AND claim=?",attempts,delay,id,claim);
+                log.warn("Event delivery postponed; retained event {}, attempts {}, failure {}",id,attempts,e.getClass().getSimpleName());
+                if(attempts>=10) log.error("Outbox event {} requires operator attention; retry retained, not discarded",id);
             }
         }
     }

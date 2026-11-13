@@ -42,8 +42,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/MenuItem" }
+                $ref: "#/components/schemas/MenuCatalog"
   /pets:
     get:
       operationId: getPets
@@ -80,14 +79,18 @@ paths:
   /orders:
     get:
       operationId: getOrders
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: start, in: query, schema: { type: string } }
+        - { name: end, in: query, schema: { type: string } }
       responses:
         "200":
           description: Only orders belonging to the current customer
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Order" }
+                $ref: "#/components/schemas/OrderPage"
     post:
       operationId: placeOrder
       requestBody:
@@ -105,16 +108,21 @@ paths:
   /staff/orders:
     get:
       operationId: getStaffOrders
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: search, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: start, in: query, schema: { type: string } }
+        - { name: end, in: query, schema: { type: string } }
       responses:
         "200":
           description: Staff queue, staff or admin only
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Order" }
+                $ref: "#/components/schemas/OrderPage"
         "403": { description: Staff access required }
-  /staff/orders/{id}:
+  /staff/orders/{id}/status:
     patch:
       operationId: updateOrderStatus
       parameters:
@@ -134,6 +142,21 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Order" }
   /admin/menu/{id}:
+    delete:
+      operationId: archiveMenuItem
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VersionInput" }
+      responses:
+        "200":
+          description: Archived item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MenuItem" }
     patch:
       operationId: updateMenuItem
       parameters:
@@ -145,24 +168,176 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/MenuItemInput" }
+            schema: { $ref: "#/components/schemas/MenuItemUpdate" }
       responses:
         "200":
           description: Saved menu item, admin only
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MenuItem" }
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Owned order and safe timeline
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+  /orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VersionInput" }
+      responses:
+        "200":
+          description: Cancelled own placed order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "409": { description: Stale version or no longer placed }
+  /staff/orders/{id}:
+    get:
+      operationId: getStaffOrder
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Order and audit timeline
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+  /admin/orders/{id}/status:
+    patch:
+      operationId: overrideOrderStatus
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrderStatusInput" }
+      responses:
+        "200":
+          description: Audited admin override
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "409": { description: Refresh before overriding again }
+  /staff/queue:
+    get:
+      operationId: getQueue
+      responses:
+        "200":
+          description: Complete queue snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueSnapshot" }
+  /admin/queue:
+    put:
+      operationId: reorderQueue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueueInput" }
+      responses:
+        "200":
+          description: Atomic reordered snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueSnapshot" }
+        "409": { description: Stale or incomplete permutation }
+  /admin/queue/move:
+    patch:
+      operationId: moveQueue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueueMoveInput" }
+      responses:
+        "200":
+          description: Version-checked move-before or append, no full-list request size limit
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueSnapshot" }
+        "409": { description: Stale queue or absent ticket }
+  /admin/menu:
+    get:
+      operationId: getAdminMenu
+      responses:
+        "200":
+          description: Catalog including archived items
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MenuCatalog" }
+    post:
+      operationId: createMenuItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MenuItemInput" }
+      responses:
+        "201":
+          description: Created item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MenuItem" }
+  /admin/analytics:
+    get:
+      operationId: getAnalytics
+      parameters:
+        - { name: start, in: query, schema: { type: string, format: date } }
+        - { name: end, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Consistent database snapshot, end date exclusive in configured shop timezone
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Analytics" }
+        "503": { description: Shop timezone must be explicitly configured }
+  /admin/event-health:
+    get:
+      operationId: getEventHealth
+      responses:
+        "200":
+          description: Admin-only outbox lag and retry health; configuration does not prove broker health
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventHealth" }
   /events:
     get:
       operationId: streamEvents
       responses:
         "200":
-          description: SSE stream; use native EventSource. Named order event contains Order JSON.
+          description: Audience-filtered order.updated, queue.updated and menu.updated invalidations. Subscribe before snapshots on every connected event. No durable replay.
           content:
             text/event-stream:
               schema: { type: string }
 components:
   schemas:
+    EventHealth:
+      type: object
+      required: [rabbitConfigured, mode, delivery]
+      properties:
+        rabbitConfigured: { type: boolean }
+        mode: { type: string }
+        delivery:
+          type: object
+          required: [pending, maxAttempts, oldestPendingSeconds]
+          properties:
+            pending: { type: integer }
+            maxAttempts: { type: integer }
+            oldestPendingSeconds: { type: integer }
     Shop:
       type: object
       required: [name, currency, announcement, paymentEnabled, rabbitEnabled, practiceMode, pickupMinutes]
@@ -176,7 +351,7 @@ components:
         pickupMinutes: { type: integer }
     MenuItem:
       type: object
-      required: [id, name, description, category, priceCents, available, icon, badge]
+      required: [id, name, description, category, priceCents, available, icon, badge, version, archived, catalogRevision]
       properties:
         id: { type: string }
         name: { type: string }
@@ -186,14 +361,26 @@ components:
         available: { type: boolean }
         icon: { type: string }
         badge: { type: string }
+        version: { type: integer }
+        archived: { type: boolean }
+        catalogRevision: { type: integer }
     MenuItemInput:
       type: object
-      required: [name, description, priceCents, available]
+      required: [name, description, category, priceCents, available, requestId]
       properties:
         name: { type: string, minLength: 1, maxLength: 80 }
         description: { type: string, maxLength: 250 }
         priceCents: { type: integer, minimum: 50, maximum: 10000 }
         available: { type: boolean }
+        category: { type: string, enum: [coffee, tea, treats] }
+        requestId: { type: string, minLength: 10, maxLength: 100 }
+    MenuItemUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/MenuItemInput" }
+        - type: object
+          required: [expectedVersion]
+          properties:
+            expectedVersion: { type: integer, minimum: 1 }
     Pet:
       type: object
       required: [id, name, species, personality, unlockAt, color]
@@ -234,13 +421,15 @@ components:
         temperature: { type: string, enum: [hot, iced] }
     OrderInput:
       type: object
-      required: [customerName, email, lines, practice, requestId]
+      additionalProperties: false
+      required: [customerName, email, lines, practice, requestId, catalogRevision]
       properties:
         customerName: { type: string, minLength: 1, maxLength: 80 }
         email: { type: string, format: email }
         notes: { type: string, maxLength: 300 }
         practice: { type: boolean }
         requestId: { type: string, minLength: 10, maxLength: 100 }
+        catalogRevision: { type: integer, minimum: 1 }
         lines:
           type: array
           minItems: 1
@@ -248,34 +437,162 @@ components:
           items: { $ref: "#/components/schemas/OrderLineInput" }
     OrderLine:
       type: object
-      required: [name, quantity, unitPriceCents, milk, temperature]
+      required: [menuItemId, category, name, quantity, unitPriceCents, milk, temperature]
       properties:
         name: { type: string }
         quantity: { type: integer }
         unitPriceCents: { type: integer }
         milk: { type: string }
         temperature: { type: string }
+        menuItemId: { type: ["string", "null"] }
+        category: { type: string }
     Order:
       type: object
-      required: [id, number, customerName, status, totalCents, createdAt, practice, paymentStatus, lines, notes]
+      required: [id, number, customerName, status, totalCents, createdAt, updatedAt, practice, paymentStatus, lines, notes, version, legacyCollected, history, queueVersion, queuePosition]
       properties:
         id: { type: string }
         number: { type: string }
         customerName: { type: string }
-        status: { type: string, enum: [accepted, preparing, ready, collected, cancelled] }
+        status: { type: string, enum: [placed, inprogress, complete, cancelled] }
         totalCents: { type: integer }
         createdAt: { type: string }
         practice: { type: boolean }
         paymentStatus: { type: string }
         notes: { type: string }
+        updatedAt: { type: string }
+        version: { type: integer }
+        legacyCollected: { type: boolean }
+        firstStartedAt: { type: ["string", "null"] }
+        latestReadyAt: { type: ["string", "null"] }
+        latestStartedAt: { type: ["string", "null"] }
+        firstReadyAt: { type: ["string", "null"] }
+        queueVersion: { type: integer }
+        queuePosition: { type: ["integer", "null"] }
+        history:
+          type: array
+          items: { $ref: "#/components/schemas/HistoryEntry" }
         lines:
           type: array
           items: { $ref: "#/components/schemas/OrderLine" }
     OrderStatusInput:
+      allOf:
+        - { $ref: "#/components/schemas/VersionInput" }
+        - type: object
+          required: [status, reason]
+          properties:
+            status: { type: string, enum: [placed, inprogress, complete, cancelled] }
+            reason: { type: string, minLength: 1, maxLength: 300 }
+    VersionInput:
       type: object
-      required: [status]
+      required: [expectedVersion, requestId]
       properties:
-        status: { type: string, enum: [preparing, ready, collected, cancelled] }
+        expectedVersion: { type: integer, minimum: 1 }
+        requestId: { type: string, minLength: 10, maxLength: 100 }
+    HistoryEntry:
+      type: object
+      required: [status, at, version]
+      properties:
+        status: { type: string }
+        beforeStatus: { type: ["string", "null"] }
+        at: { type: string }
+        version: { type: integer }
+        actor: { type: string }
+        role: { type: string }
+        reason: { type: string }
+        requestId: { type: string }
+    MenuCatalog:
+      type: object
+      required: [items, revision]
+      properties:
+        revision: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/MenuItem" }
+    OrderPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        nextCursor: { type: ["string", "null"] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Order" }
+    QueueSnapshot:
+      type: object
+      required: [queueVersion, orders]
+      properties:
+        queueVersion: { type: integer }
+        orders:
+          type: array
+          items: { $ref: "#/components/schemas/Order" }
+    QueueInput:
+      type: object
+      additionalProperties: false
+      required: [expectedQueueVersion, orderIds, requestId]
+      properties:
+        expectedQueueVersion: { type: integer, minimum: 1 }
+        requestId: { type: string, minLength: 10, maxLength: 100 }
+        orderIds:
+          type: array
+          uniqueItems: true
+          items: { type: string }
+    QueueMoveInput:
+      type: object
+      additionalProperties: false
+      required: [expectedQueueVersion, orderId, beforeOrderId, requestId]
+      properties:
+        expectedQueueVersion: { type: integer, minimum: 1 }
+        orderId: { type: string, maxLength: 80 }
+        beforeOrderId: { type: ["string", "null"], maxLength: 80 }
+        requestId: { type: string, minLength: 10, maxLength: 100 }
+    Analytics:
+      type: object
+      required: [period, timezone, generatedAt, definitions, eligibleOrders, unitsSold, grossItemSalesCents, orderVolume, excludedCount, practiceCount, rankings, categoryTotals, byHour, byDay, statusCounts]
+      properties:
+        period:
+          type: object
+          required: [start, end]
+          properties:
+            start: { type: string }
+            end: { type: string }
+        timezone: { type: string }
+        generatedAt: { type: string }
+        definitions: { type: string }
+        eligibleOrders: { type: integer }
+        unitsSold: { type: integer }
+        grossItemSalesCents: { type: integer }
+        orderVolume: { type: integer }
+        excludedCount: { type: integer }
+        practiceCount: { type: integer }
+        rankings:
+          type: array
+          items: { $ref: "#/components/schemas/SalesAggregate" }
+        categoryTotals:
+          type: array
+          items: { $ref: "#/components/schemas/SalesAggregate" }
+        byHour:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeAggregate" }
+        byDay:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeAggregate" }
+        statusCounts:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeAggregate" }
+    SalesAggregate:
+      type: object
+      required: [id, name, category, units, salesCents]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        units: { type: integer }
+        salesCents: { type: integer }
+    VolumeAggregate:
+      type: object
+      required: [label, orders]
+      properties:
+        label: { type: string }
+        orders: { type: integer }
     HealthStatus:
       type: object
       properties:

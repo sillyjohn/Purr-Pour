@@ -2,12 +2,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { SignIn, useClerk, useUser } from "@clerk/react";
 import { Link } from "wouter";
+import {installOrder} from "@/lib/live-cache";
 import {
   getGetMeQueryKey,
   getGetMenuQueryKey,
   getGetOrdersQueryKey,
   getGetStaffOrdersQueryKey,
   useGetStaffOrders,
+  useGetQueue,
   usePlaceOrder,
   useUpdateMenuItem,
   useUpdateOrderStatus,
@@ -70,6 +72,7 @@ export function CartDrawer({
   onClose,
   lines,
   menu,
+  catalogRevision,
   shop,
   me,
   setLines,
@@ -79,6 +82,7 @@ export function CartDrawer({
   onClose: () => void;
   lines: CartLine[];
   menu: MenuItem[];
+  catalogRevision: number;
   shop?: Shop;
   me?: Customer;
   setLines: (fn: (l: CartLine[]) => CartLine[]) => void;
@@ -90,6 +94,8 @@ export function CartDrawer({
   const [notes, setNotes] = useState("");
   const [requestId, setRequestId] = useState(uuid);
   const [err, setErr] = useState("");
+  const [reviewedRevision, setReviewedRevision] = useState(catalogRevision);
+  useEffect(() => {if (open) setReviewedRevision(catalogRevision);}, [open]);
   const place = usePlaceOrder();
 
   useEffect(() => {
@@ -98,10 +104,16 @@ export function CartDrawer({
 
   const byId = new Map(menu.map((m) => [m.id, m]));
   const total = lines.reduce((s, l) => s + (byId.get(l.menuItemId)?.priceCents ?? 0) * l.quantity, 0);
-  const valid = lines.length > 0 && name.trim().length > 0 && /.+@.+\..+/.test(email);
+  const valid = lines.length > 0 && name.trim().length > 0 && /.+@.+\..+/.test(email) && lines.every((l) => byId.get(l.menuItemId)?.available);
 
   const submit = (practice: boolean) => {
     setErr("");
+    if (reviewedRevision !== catalogRevision) {
+      setReviewedRevision(catalogRevision);
+      setRequestId(uuid());
+      setErr("Menu changed. Review the updated tab and prices, then submit again.");
+      return;
+    }
     place.mutate(
       {
         data: {
@@ -110,11 +122,13 @@ export function CartDrawer({
           notes: notes.trim() || undefined,
           practice,
           requestId,
+          catalogRevision,
           lines: lines.map(({ menuItemId, quantity, milk, temperature }) => ({ menuItemId, quantity, milk, temperature })),
         },
       },
       {
         onSuccess: (order) => {
+          installOrder(qc, order, false);
           qc.invalidateQueries({ queryKey: getGetOrdersQueryKey() });
           qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
           setLines(() => []);
@@ -122,7 +136,7 @@ export function CartDrawer({
           setRequestId(uuid());
           onPlaced(order);
         },
-        onError: (e) => setErr(apiError(e)),
+        onError: (e) => {setErr(apiError(e)); void qc.invalidateQueries({queryKey: getGetMenuQueryKey()});},
       },
     );
   };
@@ -323,30 +337,31 @@ export function AccountDrawer({ open, onClose, me }: { open: boolean; onClose: (
 }
 
 /* ================= STAFF QUEUE ================= */
-const NEXT: Record<string, ("preparing" | "ready" | "collected")[]> = {
-  accepted: ["preparing"],
-  preparing: ["ready"],
-  ready: ["collected"],
+const NEXT: Record<string, ("inprogress" | "complete")[]> = {
+  placed: ["inprogress"],
+  inprogress: ["complete"],
 };
 export function StaffDrawer({ open, onClose, enabled }: { open: boolean; onClose: () => void; enabled: boolean }) {
   const qc = useQueryClient();
-  const q = useGetStaffOrders({ query: { enabled, queryKey: getGetStaffOrdersQueryKey() } });
+  const q = useGetQueue({ query: { enabled } });
   const upd = useUpdateOrderStatus();
   const [err, setErr] = useState("");
-  const set = (id: string, status: "preparing" | "ready" | "collected" | "cancelled") => {
+  const set = (id: string, status: "inprogress" | "complete") => {
     setErr("");
+    const order = q.data?.orders.find((o) => o.id === id);
+    if (!order) return;
     upd.mutate(
-      { id, data: { status } },
+      { id, data: { status, expectedVersion: order.version, requestId: uuid(), reason: "Staff forward preparation update" } },
       {
-        onSuccess: () => {
-          qc.invalidateQueries({ queryKey: getGetStaffOrdersQueryKey() });
-          qc.invalidateQueries({ queryKey: getGetOrdersQueryKey() });
+        onSuccess: (saved) => {
+          installOrder(qc, saved, true);
+          void qc.invalidateQueries();
         },
         onError: (e) => setErr(apiError(e)),
       },
     );
   };
-  const active = (q.data ?? []).filter((o) => o.status !== "collected" && o.status !== "cancelled");
+  const active = q.data?.orders ?? [];
   return (
     <ChalkDrawer open={open} onClose={onClose} title="The Rail" desc="Live ticket queue, staff only." testId="drawer-staff">
       {q.isLoading ? (
@@ -372,7 +387,6 @@ export function StaffDrawer({ open, onClose, enabled }: { open: boolean; onClose
                 {(NEXT[o.status] ?? []).map((s) => (
                   <button key={s} className={chalkBtnHot + " !py-1 !text-sm"} disabled={upd.isPending} onClick={() => set(o.id, s)} data-testid={`button-status-${s}-${o.id}`}>Mark {s}</button>
                 ))}
-                <button className={chalkBtn + " !py-1"} disabled={upd.isPending} onClick={() => set(o.id, "cancelled")} data-testid={`button-cancel-${o.id}`}>Cancel</button>
               </div>
             </li>
           ))}
@@ -397,7 +411,7 @@ function AdminRow({ item }: { item: MenuItem }) {
   const save = () => {
     setMsg("");
     upd.mutate(
-      { id: item.id, data: { name: name.trim(), description: desc, priceCents: cents, available: avail } },
+      { id: item.id, data: { name: name.trim(), description: desc, priceCents: cents, available: avail, category: item.category, expectedVersion: item.version, requestId: uuid() } },
       { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetMenuQueryKey() }); setMsg("Saved"); }, onError: (e) => setMsg(apiError(e)) },
     );
   };

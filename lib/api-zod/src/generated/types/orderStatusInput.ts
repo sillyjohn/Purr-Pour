@@ -6,7 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { OrderStatusInputStatus } from './orderStatusInputStatus';
+import type { VersionInput } from './versionInput';
 
-export interface OrderStatusInput {
+export type OrderStatusInput = VersionInput & {
   status: OrderStatusInputStatus;
-}
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  reason: string;
+};

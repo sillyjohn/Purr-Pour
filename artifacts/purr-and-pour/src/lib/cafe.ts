@@ -56,9 +56,8 @@ export function blip(freq = 660, dur = 0.08) {
 }
 
 export const STATUS_LINES: Record<string, string> = {
-  accepted: "Ticket's on the rail!",
-  preparing: "Paws on the portafilter...",
-  ready: "Order up! Grab it at the counter.",
-  collected: "Enjoy. Come back soon.",
+  placed: "Ticket's on the rail!",
+  inprogress: "Paws on the portafilter...",
+  complete: "Order up! Ready for pickup at the counter.",
   cancelled: "That one got cancelled. Sorry!",
 };

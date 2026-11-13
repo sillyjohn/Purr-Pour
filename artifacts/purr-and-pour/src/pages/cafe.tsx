@@ -10,6 +10,8 @@ import {
   useGetOrders,
   useGetPets,
   useGetShop,
+  useCancelOrder,
+  useGetOrder,
   useUpdatePreferences,
   type MenuItem,
   type Order,
@@ -21,6 +23,9 @@ import { AccountDrawer, AdminDrawer, CartDrawer, ChalkDrawer, SettingsDrawer, St
 import { CafeScene } from "@/components/cafe-scene";
 import { STATUS_LINES, apiError, asset, basePath, blip, money, spriteKind, type CartLine } from "@/lib/cafe";
 import { BARISTA_GREETING, resolveWelcomeName } from "@/lib/welcome";
+import {useLiveStatus} from "@/hooks/live-data";
+import {Link} from "wouter";
+import {installOrder} from "@/lib/live-cache";
 
 const CART_KEY = "purr-pour-cart";
 
@@ -104,8 +109,12 @@ function MenuCard({ item, onAdd, i }: { item: MenuItem; onAdd: (l: Omit<CartLine
 }
 
 /* ---------------- order tracker ---------------- */
-const STEPS = ["accepted", "preparing", "ready", "collected"] as const;
+const STEPS = ["placed", "inprogress", "complete"] as const;
 function OrderTicket({ o }: { o: Order }) {
+  const cancel = useCancelOrder();
+  const qc = useQueryClient();
+  const [expanded, setExpanded] = useState(false);
+  const detail = useGetOrder(o.id, {query: {enabled: expanded}});
   const idx = STEPS.indexOf(o.status as (typeof STEPS)[number]);
   return (
     <li className="bg-card px-border p-4" data-testid={`card-order-${o.id}`}>
@@ -120,15 +129,21 @@ function OrderTicket({ o }: { o: Order }) {
       {o.status === "cancelled" ? (
         <p className="font-pixel mt-3 text-[hsl(var(--destructive))]" data-testid={`status-order-${o.id}`}>Cancelled</p>
       ) : (
-        <ol className="mt-3 grid grid-cols-4 gap-1" aria-label={`Status: ${o.status}`} data-testid={`status-order-${o.id}`}>
+        <ol className="mt-3 grid grid-cols-3 gap-1" aria-label={`Status: ${o.status}`} data-testid={`status-order-${o.id}`}>
           {STEPS.map((s, i) => (
             <li key={s} className="text-center">
-              <div className={`h-3 ${i <= idx ? "bg-primary" : "bg-muted"} ${i === idx && s !== "collected" ? "animate-pulse" : ""}`} />
-              <span className={`font-pixel mt-1 block text-[10px] uppercase sm:text-xs ${i === idx ? "text-foreground" : "text-muted-foreground"}`}>{s}</span>
+              <div className={`h-3 ${i <= idx ? "bg-primary" : "bg-muted"} ${i === idx && s !== "complete" ? "animate-pulse" : ""}`} />
+              <span className={`font-pixel mt-1 block text-[10px] uppercase sm:text-xs ${i === idx ? "text-foreground" : "text-muted-foreground"}`}>{s === "complete" ? "Ready for pickup" : s === "inprogress" ? "In progress" : "Placed"}</span>
             </li>
           ))}
         </ol>
       )}
+      {o.queuePosition != null && <p>#{o.queuePosition} in line · queue revision {o.queueVersion}</p>}
+      {o.status === "placed" && <button className="px-btn font-pixel mt-3 p-2" disabled={cancel.isPending} onClick={() => cancel.mutate({id: o.id, data: {expectedVersion: o.version, requestId: crypto.randomUUID()}}, {onSuccess: (saved) => {installOrder(qc, saved, false); void qc.invalidateQueries();}, onError: () => {void qc.invalidateQueries();}})} data-testid={`button-customer-cancel-${o.id}`}>Cancel placed order</button>}
+      {cancel.error && <p role="alert">{apiError(cancel.error)}</p>}
+      {o.legacyCollected && <p>Legacy pickup recorded.</p>}
+      <button className="font-pixel mt-2 min-h-11 underline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Status timeline</button>
+      {expanded && <div>{detail.isLoading && <p>Loading timeline…</p>}{detail.error && <p role="alert">{apiError(detail.error)}</p>}<ol>{detail.data?.history.map((h) => <li key={h.version}>{h.status === "complete" ? "Ready for pickup" : h.status} · {new Date(h.at).toLocaleString()}</li>)}</ol></div>}
     </li>
   );
 }
@@ -144,6 +159,9 @@ export default function Cafe() {
   const welcomeName = resolveWelcomeName(authLoaded && userId ? user : null);
   const me = useGetMe();
   const orders = useGetOrders();
+  const live = useLiveStatus();
+  const [ordersCursor, setOrdersCursor] = useState<string | undefined>();
+  const olderOrders = useGetOrders({cursor: ordersCursor}, {query: {enabled: !!ordersCursor}});
   const equip = useUpdatePreferences();
   const role = me.data?.role;
   const isStaff = role === "staff" || role === "admin";
@@ -177,56 +195,27 @@ export default function Cafe() {
     return () => window.clearTimeout(t);
   }, [speech]);
 
-  /* -------- SSE -------- */
+  /* LiveData owns the only SSE stream. Pet speech comes only from own snapshots. */
   const statusRef = useRef(new Map<string, string>());
   useEffect(() => {
-    for (const o of orders.data ?? []) if (!statusRef.current.has(o.id)) statusRef.current.set(o.id, o.status);
-  }, [orders.data]);
-  const [live, setLive] = useState<"connecting" | "open" | "down">("connecting");
-  useEffect(() => {
-    if (!authLoaded) return;
     statusRef.current.clear();
-    setLive("connecting");
+    setOrdersCursor(undefined);
     say(BARISTA_GREETING);
-    let es: EventSource | null = null;
-    let retry: number | undefined;
-    let closed = false;
-    const connect = () => {
-      es = new EventSource(`${basePath}/api/events`, { withCredentials: true });
-      es.onopen = () => {
-        setLive("open");
-        qc.invalidateQueries({ queryKey: getGetOrdersQueryKey() });
-        qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
-        qc.invalidateQueries({ queryKey: getGetStaffOrdersQueryKey() });
-      };
-      es.addEventListener("order", (ev) => {
-        try {
-          const o = JSON.parse((ev as MessageEvent).data) as Order;
-          const prev = statusRef.current.get(o.id);
-          statusRef.current.set(o.id, o.status);
-          qc.invalidateQueries({ queryKey: getGetOrdersQueryKey() });
-          qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
-          qc.invalidateQueries({ queryKey: getGetStaffOrdersQueryKey() });
-          if (prev !== o.status) {
-            say(`#${o.number}: ${STATUS_LINES[o.status] ?? o.status}`);
-            if (o.status === "preparing" || o.status === "accepted") sendRef.current("BREW");
-            if (o.status === "ready") sendRef.current("READY");
-            if (o.status === "collected") sendRef.current("POKE");
-            if (soundRef.current) blip(o.status === "ready" ? 988 : 523, 0.12);
-          }
-        } catch { /* ignore malformed */ }
-      });
-      es.onerror = () => {
-        setLive("down");
-        es?.close();
-        if (!closed) retry = window.setTimeout(connect, 3000);
-      };
-    };
-    connect();
-    return () => { closed = true; es?.close(); window.clearTimeout(retry); };
-  }, [qc, say, userId, authLoaded]);
+  }, [userId, say]);
+  useEffect(() => {
+    for (const o of orders.data?.items ?? []) {
+      const before = statusRef.current.get(o.id);
+      statusRef.current.set(o.id, o.status);
+      if (before && before !== o.status) {
+        say(`#${o.number}: ${STATUS_LINES[o.status]}`);
+        if (o.status === "inprogress") sendRef.current("BREW");
+        if (o.status === "complete") sendRef.current("READY");
+        if (soundRef.current) blip(o.status === "complete" ? 988 : 523, 0.12);
+      }
+    }
+  }, [orders.data, say]);
 
-  const menuData = menu.data ?? [];
+  const menuData = menu.data?.items ?? [];
   const petList: Pet[] = useMemo(() => [...(pets.data ?? [])].sort((a, b) => a.unlockAt - b.unlockAt), [pets.data]);
   const activePet = petList.find((p) => p.id === me.data?.selectedPet) ?? petList[0];
   const activeKind = activePet ? spriteKind(activePet) : "ginger";
@@ -276,14 +265,14 @@ export default function Cafe() {
             <p className="font-chalk text-muted-foreground text-base">neighborhood counter, pickup only</p>
           </div>
           <span className="hidden items-center gap-1.5 text-xs sm:flex font-pixel" title="Live order updates" data-testid="status-live">
-            <span className={`h-2 w-2 ${live === "open" ? "bg-[hsl(140_45%_40%)]" : live === "down" ? "bg-destructive" : "bg-[hsl(var(--lamp))]"}`} />
-            {live === "open" ? "live" : live === "down" ? "reconnecting" : "connecting"}
+            <span className={`h-2 w-2 ${live === "connected" ? "bg-[hsl(140_45%_40%)]" : "bg-[hsl(var(--lamp))]"}`} />
+            {live}
           </span>
           <button className={navBtn} onClick={() => setDrawer("menu")} data-testid="button-open-menu"><span className="font-pixel">Menu</span></button>
           <button className={`${navBtn} hidden sm:flex`} onClick={() => setDrawer("orders")} data-testid="button-open-orders"><ClipboardList size={16} /><span className="hidden md:inline">Tickets</span></button>
           <button className={`${navBtn} hidden sm:flex`} onClick={() => setDrawer("pets")} data-testid="button-open-pets"><span className="font-pixel">Crew</span></button>
           {isStaff && <button className={navBtn} onClick={() => setDrawer("staff")} data-testid="button-open-staff"><ClipboardList size={16} /><span className="hidden md:inline">Rail</span></button>}
-          {role === "admin" && <button className={navBtn} onClick={() => setDrawer("admin")} data-testid="button-open-admin"><PencilRuler size={16} /><span className="hidden md:inline">Board</span></button>}
+          {role === "admin" && <Link className={navBtn} href="/admin/orders" data-testid="button-open-admin"><PencilRuler size={16} /><span className="hidden md:inline">Admin</span></Link>}
           <button className={navBtn} aria-label="Settings" onClick={() => setDrawer("settings")} data-testid="button-open-settings"><Settings2 size={16} /></button>
           <button className={navBtn} aria-label="Account" onClick={() => setDrawer("account")} data-testid="button-open-account"><UserRound size={16} /><span className="hidden md:inline">{me.data?.signedIn ? me.data.name.split(" ")[0] || "You" : "Sign in"}</span></button>
           <button className={`${navBtn} !bg-primary text-primary-foreground`} onClick={() => setDrawer("cart")} data-testid="button-open-cart" aria-label={`Open tab, ${cartCount} items`}>
@@ -394,7 +383,7 @@ export default function Cafe() {
           <div className="space-y-4">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse border-2 border-[hsl(var(--chalk-ink)/.15)]" />)}</div>
         ) : orders.isError ? (
           <ErrorBox msg={apiError(orders.error)} retry={() => orders.refetch()} />
-        ) : (orders.data ?? []).length === 0 ? (
+        ) : (orders.data?.items ?? []).length === 0 ? (
           <div className="py-8 text-center">
             <PetSprite kind={activeKind} px={72} state="sleep" />
             <p className="font-pixel mt-2 text-xl text-[hsl(var(--lamp))]">No tickets yet.</p>
@@ -402,11 +391,14 @@ export default function Cafe() {
             <button className="font-pixel mt-4 min-h-11 border-2 border-[hsl(var(--lamp))] px-4 py-2" onClick={() => setDrawer("menu")} data-testid="button-orders-menu">Browse the board</button>
           </div>
         ) : (
-          <ul className="space-y-4">{(orders.data ?? []).slice(0, 12).map((o) => <OrderTicket key={o.id} o={o} />)}</ul>
+          <><ul className="space-y-4">{(ordersCursor ? olderOrders.data?.items : orders.data?.items)?.map((o) => <OrderTicket key={o.id} o={o} />)}</ul>
+            {olderOrders.isError && <p role="alert">{apiError(olderOrders.error)}</p>}
+            {ordersCursor && <button className="font-pixel min-h-11" onClick={() => setOrdersCursor(undefined)}>Newest tickets</button>}
+            {(ordersCursor ? olderOrders.data?.nextCursor : orders.data?.nextCursor) && <button className="font-pixel min-h-11" onClick={() => setOrdersCursor((ordersCursor ? olderOrders.data?.nextCursor : orders.data?.nextCursor) ?? undefined)}>Older tickets</button>}</>
         )}
       </ChalkDrawer>
 
-      <CartDrawer open={drawer === "cart"} onClose={() => setDrawer(null)} lines={lines} setLines={setLines} menu={menuData} shop={shop.data} me={me.data}
+      <CartDrawer open={drawer === "cart"} onClose={() => setDrawer(null)} lines={lines} setLines={setLines} menu={menuData} catalogRevision={menu.data?.revision ?? 0} shop={shop.data} me={me.data}
         onPlaced={(o) => {
           setDrawer("orders");
           statusRef.current.set(o.id, o.status);
@@ -416,7 +408,6 @@ export default function Cafe() {
       <SettingsDrawer open={drawer === "settings"} onClose={() => setDrawer(null)} me={me.data} pets={petList} />
       <AccountDrawer open={drawer === "account"} onClose={() => setDrawer(null)} me={me.data} />
       {isStaff && <StaffDrawer open={drawer === "staff"} onClose={() => setDrawer(null)} enabled={isStaff} />}
-      {role === "admin" && <AdminDrawer open={drawer === "admin"} onClose={() => setDrawer(null)} menu={menuData} />}
     </div>
   );
 }

@@ -10,8 +10,8 @@ export type OrderStatusInputStatus = typeof OrderStatusInputStatus[keyof typeof 
 
 
 export const OrderStatusInputStatus = {
-  preparing: 'preparing',
-  ready: 'ready',
-  collected: 'collected',
+  placed: 'placed',
+  inprogress: 'inprogress',
+  complete: 'complete',
   cancelled: 'cancelled',
 } as const;

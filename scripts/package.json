@@ -5,10 +5,14 @@
   "type": "module",
   "scripts": {
     "hello": "tsx ./src/hello.ts",
+    "migrate-coffee-dev": "tsx ./src/migrate-coffee-dev.ts",
+    "check-coffee": "tsx ./src/check-coffee.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
     "tsx": "catalog:"
   }
 }

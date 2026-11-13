@@ -1,3 +1,8 @@
+/* Live data uses the approved prototype surfaces without demo controls. */
+.admin-live-table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
+.admin-live-table th,.admin-live-table td { padding:8px; border-bottom:1px dashed #9a977f; overflow-wrap:anywhere; }
+.admin-live-table caption { text-align:left; padding:8px 0; }
+.admin-content .admin-board:empty { min-height:80px; }
 /* Scoped admin preview styles; the café owns global fonts and theme. */
 
 .admin-prototype {

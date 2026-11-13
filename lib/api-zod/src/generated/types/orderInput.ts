@@ -22,6 +22,8 @@ export interface OrderInput {
      * @maxLength 100
      */
   requestId: string;
+  /** @minimum 1 */
+  catalogRevision: number;
   /**
      * @minItems 1
      * @maxItems 20

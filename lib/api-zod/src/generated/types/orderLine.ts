@@ -12,4 +12,7 @@ export interface OrderLine {
   unitPriceCents: number;
   milk: string;
   temperature: string;
+  /** @nullable */
+  menuItemId: string | null;
+  category: string;
 }

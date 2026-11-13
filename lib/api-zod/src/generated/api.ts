@@ -28,7 +28,9 @@ export const GetShopResponse = zod.object({
 })
 
 
-export const GetMenuResponseItem = zod.object({
+export const GetMenuResponse = zod.object({
+  "revision": zod.number().int(),
+  "items": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string(),
@@ -36,9 +38,12 @@ export const GetMenuResponseItem = zod.object({
   "priceCents": zod.number().int(),
   "available": zod.boolean(),
   "icon": zod.string(),
-  "badge": zod.string()
+  "badge": zod.string(),
+  "version": zod.number().int(),
+  "archived": zod.boolean(),
+  "catalogRevision": zod.number().int()
+}))
 })
-export const GetMenuResponse = zod.array(GetMenuResponseItem)
 
 
 export const GetPetsResponseItem = zod.object({
@@ -82,25 +87,55 @@ export const UpdatePreferencesResponse = zod.object({
 })
 
 
-export const GetOrdersResponseItem = zod.object({
+export const GetOrdersQueryParams = zod.object({
+  "cursor": zod.coerce.string().optional(),
+  "status": zod.coerce.string().optional(),
+  "start": zod.coerce.string().optional(),
+  "end": zod.coerce.string().optional()
+})
+
+export const GetOrdersResponse = zod.object({
+  "nextCursor": zod.string().nullable(),
+  "items": zod.array(zod.object({
   "id": zod.string(),
   "number": zod.string(),
   "customerName": zod.string(),
-  "status": zod.enum(['accepted', 'preparing', 'ready', 'collected', 'cancelled']),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
   "totalCents": zod.number().int(),
   "createdAt": zod.string(),
   "practice": zod.boolean(),
   "paymentStatus": zod.string(),
   "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
   "lines": zod.array(zod.object({
   "name": zod.string(),
   "quantity": zod.number().int(),
   "unitPriceCents": zod.number().int(),
   "milk": zod.string(),
-  "temperature": zod.string()
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
 }))
 })
-export const GetOrdersResponse = zod.array(GetOrdersResponseItem)
 
 
 export const placeOrderBodyCustomerNameMax = 80;
@@ -109,6 +144,7 @@ export const placeOrderBodyNotesMax = 300;
 
 export const placeOrderBodyRequestIdMin = 10;
 export const placeOrderBodyRequestIdMax = 100;
+
 
 export const placeOrderBodyLinesItemQuantityMax = 10;
 
@@ -122,6 +158,7 @@ export const PlaceOrderBody = zod.object({
   "notes": zod.string().max(placeOrderBodyNotesMax).optional(),
   "practice": zod.boolean(),
   "requestId": zod.string().min(placeOrderBodyRequestIdMin).max(placeOrderBodyRequestIdMax),
+  "catalogRevision": zod.number().int().min(1),
   "lines": zod.array(zod.object({
   "menuItemId": zod.string(),
   "quantity": zod.number().int().min(1).max(placeOrderBodyLinesItemQuantityMax),
@@ -134,68 +171,187 @@ export const PlaceOrderResponse = zod.object({
   "id": zod.string(),
   "number": zod.string(),
   "customerName": zod.string(),
-  "status": zod.enum(['accepted', 'preparing', 'ready', 'collected', 'cancelled']),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
   "totalCents": zod.number().int(),
   "createdAt": zod.string(),
   "practice": zod.boolean(),
   "paymentStatus": zod.string(),
   "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
   "lines": zod.array(zod.object({
   "name": zod.string(),
   "quantity": zod.number().int(),
   "unitPriceCents": zod.number().int(),
   "milk": zod.string(),
-  "temperature": zod.string()
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
 }))
 })
 
 
-export const GetStaffOrdersResponseItem = zod.object({
+export const getStaffOrdersQuerySearchMax = 80;
+
+
+
+export const GetStaffOrdersQueryParams = zod.object({
+  "cursor": zod.coerce.string().optional(),
+  "status": zod.coerce.string().optional(),
+  "search": zod.coerce.string().max(getStaffOrdersQuerySearchMax).optional(),
+  "start": zod.coerce.string().optional(),
+  "end": zod.coerce.string().optional()
+})
+
+export const GetStaffOrdersResponse = zod.object({
+  "nextCursor": zod.string().nullable(),
+  "items": zod.array(zod.object({
   "id": zod.string(),
   "number": zod.string(),
   "customerName": zod.string(),
-  "status": zod.enum(['accepted', 'preparing', 'ready', 'collected', 'cancelled']),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
   "totalCents": zod.number().int(),
   "createdAt": zod.string(),
   "practice": zod.boolean(),
   "paymentStatus": zod.string(),
   "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
   "lines": zod.array(zod.object({
   "name": zod.string(),
   "quantity": zod.number().int(),
   "unitPriceCents": zod.number().int(),
   "milk": zod.string(),
-  "temperature": zod.string()
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
 }))
 })
-export const GetStaffOrdersResponse = zod.array(GetStaffOrdersResponseItem)
 
 
 export const UpdateOrderStatusParams = zod.object({
   "id": zod.coerce.string()
 })
 
+
+export const updateOrderStatusBodyOneRequestIdMin = 10;
+export const updateOrderStatusBodyOneRequestIdMax = 100;
+
+export const updateOrderStatusBodyTwoReasonMax = 300;
+
+
+
 export const UpdateOrderStatusBody = zod.object({
-  "status": zod.enum(['preparing', 'ready', 'collected', 'cancelled'])
-})
+  "expectedVersion": zod.number().int().min(1),
+  "requestId": zod.string().min(updateOrderStatusBodyOneRequestIdMin).max(updateOrderStatusBodyOneRequestIdMax)
+}).and(zod.object({
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "reason": zod.string().min(1).max(updateOrderStatusBodyTwoReasonMax)
+}))
 
 export const UpdateOrderStatusResponse = zod.object({
   "id": zod.string(),
   "number": zod.string(),
   "customerName": zod.string(),
-  "status": zod.enum(['accepted', 'preparing', 'ready', 'collected', 'cancelled']),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
   "totalCents": zod.number().int(),
   "createdAt": zod.string(),
   "practice": zod.boolean(),
   "paymentStatus": zod.string(),
   "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
   "lines": zod.array(zod.object({
   "name": zod.string(),
   "quantity": zod.number().int(),
   "unitPriceCents": zod.number().int(),
   "milk": zod.string(),
-  "temperature": zod.string()
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
 }))
+})
+
+
+export const ArchiveMenuItemParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+export const archiveMenuItemBodyRequestIdMin = 10;
+export const archiveMenuItemBodyRequestIdMax = 100;
+
+
+
+export const ArchiveMenuItemBody = zod.object({
+  "expectedVersion": zod.number().int().min(1),
+  "requestId": zod.string().min(archiveMenuItemBodyRequestIdMin).max(archiveMenuItemBodyRequestIdMax)
+})
+
+export const ArchiveMenuItemResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "category": zod.enum(['coffee', 'tea', 'treats']),
+  "priceCents": zod.number().int(),
+  "available": zod.boolean(),
+  "icon": zod.string(),
+  "badge": zod.string(),
+  "version": zod.number().int(),
+  "archived": zod.boolean(),
+  "catalogRevision": zod.number().int()
 })
 
 
@@ -203,21 +359,29 @@ export const UpdateMenuItemParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const updateMenuItemBodyNameMax = 80;
+export const updateMenuItemBodyOneNameMax = 80;
 
-export const updateMenuItemBodyDescriptionMax = 250;
+export const updateMenuItemBodyOneDescriptionMax = 250;
 
-export const updateMenuItemBodyPriceCentsMin = 50;
-export const updateMenuItemBodyPriceCentsMax = 10000;
+export const updateMenuItemBodyOnePriceCentsMin = 50;
+export const updateMenuItemBodyOnePriceCentsMax = 10000;
+
+export const updateMenuItemBodyOneRequestIdMin = 10;
+export const updateMenuItemBodyOneRequestIdMax = 100;
+
 
 
 
 export const UpdateMenuItemBody = zod.object({
-  "name": zod.string().min(1).max(updateMenuItemBodyNameMax),
-  "description": zod.string().max(updateMenuItemBodyDescriptionMax),
-  "priceCents": zod.number().int().min(updateMenuItemBodyPriceCentsMin).max(updateMenuItemBodyPriceCentsMax),
-  "available": zod.boolean()
-})
+  "name": zod.string().min(1).max(updateMenuItemBodyOneNameMax),
+  "description": zod.string().max(updateMenuItemBodyOneDescriptionMax),
+  "priceCents": zod.number().int().min(updateMenuItemBodyOnePriceCentsMin).max(updateMenuItemBodyOnePriceCentsMax),
+  "available": zod.boolean(),
+  "category": zod.enum(['coffee', 'tea', 'treats']),
+  "requestId": zod.string().min(updateMenuItemBodyOneRequestIdMin).max(updateMenuItemBodyOneRequestIdMax)
+}).and(zod.object({
+  "expectedVersion": zod.number().int().min(1)
+}))
 
 export const UpdateMenuItemResponse = zod.object({
   "id": zod.string(),
@@ -227,7 +391,491 @@ export const UpdateMenuItemResponse = zod.object({
   "priceCents": zod.number().int(),
   "available": zod.boolean(),
   "icon": zod.string(),
-  "badge": zod.string()
+  "badge": zod.string(),
+  "version": zod.number().int(),
+  "archived": zod.boolean(),
+  "catalogRevision": zod.number().int()
+})
+
+
+export const GetOrderParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetOrderResponse = zod.object({
+  "id": zod.string(),
+  "number": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "totalCents": zod.number().int(),
+  "createdAt": zod.string(),
+  "practice": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
+  "lines": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number().int(),
+  "unitPriceCents": zod.number().int(),
+  "milk": zod.string(),
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
+})
+
+
+export const CancelOrderParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+export const cancelOrderBodyRequestIdMin = 10;
+export const cancelOrderBodyRequestIdMax = 100;
+
+
+
+export const CancelOrderBody = zod.object({
+  "expectedVersion": zod.number().int().min(1),
+  "requestId": zod.string().min(cancelOrderBodyRequestIdMin).max(cancelOrderBodyRequestIdMax)
+})
+
+export const CancelOrderResponse = zod.object({
+  "id": zod.string(),
+  "number": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "totalCents": zod.number().int(),
+  "createdAt": zod.string(),
+  "practice": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
+  "lines": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number().int(),
+  "unitPriceCents": zod.number().int(),
+  "milk": zod.string(),
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
+})
+
+
+export const GetStaffOrderParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetStaffOrderResponse = zod.object({
+  "id": zod.string(),
+  "number": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "totalCents": zod.number().int(),
+  "createdAt": zod.string(),
+  "practice": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
+  "lines": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number().int(),
+  "unitPriceCents": zod.number().int(),
+  "milk": zod.string(),
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
+})
+
+
+export const OverrideOrderStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+export const overrideOrderStatusBodyOneRequestIdMin = 10;
+export const overrideOrderStatusBodyOneRequestIdMax = 100;
+
+export const overrideOrderStatusBodyTwoReasonMax = 300;
+
+
+
+export const OverrideOrderStatusBody = zod.object({
+  "expectedVersion": zod.number().int().min(1),
+  "requestId": zod.string().min(overrideOrderStatusBodyOneRequestIdMin).max(overrideOrderStatusBodyOneRequestIdMax)
+}).and(zod.object({
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "reason": zod.string().min(1).max(overrideOrderStatusBodyTwoReasonMax)
+}))
+
+export const OverrideOrderStatusResponse = zod.object({
+  "id": zod.string(),
+  "number": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "totalCents": zod.number().int(),
+  "createdAt": zod.string(),
+  "practice": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
+  "lines": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number().int(),
+  "unitPriceCents": zod.number().int(),
+  "milk": zod.string(),
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
+})
+
+
+export const GetQueueResponse = zod.object({
+  "queueVersion": zod.number().int(),
+  "orders": zod.array(zod.object({
+  "id": zod.string(),
+  "number": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "totalCents": zod.number().int(),
+  "createdAt": zod.string(),
+  "practice": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
+  "lines": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number().int(),
+  "unitPriceCents": zod.number().int(),
+  "milk": zod.string(),
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
+}))
+})
+
+
+
+export const reorderQueueBodyRequestIdMin = 10;
+export const reorderQueueBodyRequestIdMax = 100;
+
+
+
+export const ReorderQueueBody = zod.object({
+  "expectedQueueVersion": zod.number().int().min(1),
+  "requestId": zod.string().min(reorderQueueBodyRequestIdMin).max(reorderQueueBodyRequestIdMax),
+  "orderIds": zod.array(zod.string())
+})
+
+export const ReorderQueueResponse = zod.object({
+  "queueVersion": zod.number().int(),
+  "orders": zod.array(zod.object({
+  "id": zod.string(),
+  "number": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "totalCents": zod.number().int(),
+  "createdAt": zod.string(),
+  "practice": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
+  "lines": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number().int(),
+  "unitPriceCents": zod.number().int(),
+  "milk": zod.string(),
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
+}))
+})
+
+
+
+export const moveQueueBodyOrderIdMax = 80;
+
+export const moveQueueBodyBeforeOrderIdMax = 80;
+
+export const moveQueueBodyRequestIdMin = 10;
+export const moveQueueBodyRequestIdMax = 100;
+
+
+
+export const MoveQueueBody = zod.object({
+  "expectedQueueVersion": zod.number().int().min(1),
+  "orderId": zod.string().max(moveQueueBodyOrderIdMax),
+  "beforeOrderId": zod.string().max(moveQueueBodyBeforeOrderIdMax).nullable(),
+  "requestId": zod.string().min(moveQueueBodyRequestIdMin).max(moveQueueBodyRequestIdMax)
+})
+
+export const MoveQueueResponse = zod.object({
+  "queueVersion": zod.number().int(),
+  "orders": zod.array(zod.object({
+  "id": zod.string(),
+  "number": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['placed', 'inprogress', 'complete', 'cancelled']),
+  "totalCents": zod.number().int(),
+  "createdAt": zod.string(),
+  "practice": zod.boolean(),
+  "paymentStatus": zod.string(),
+  "notes": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int(),
+  "legacyCollected": zod.boolean(),
+  "firstStartedAt": zod.string().nullish(),
+  "latestReadyAt": zod.string().nullish(),
+  "latestStartedAt": zod.string().nullish(),
+  "firstReadyAt": zod.string().nullish(),
+  "queueVersion": zod.number().int(),
+  "queuePosition": zod.number().int().nullable(),
+  "history": zod.array(zod.object({
+  "status": zod.string(),
+  "beforeStatus": zod.string().nullish(),
+  "at": zod.string(),
+  "version": zod.number().int(),
+  "actor": zod.string().optional(),
+  "role": zod.string().optional(),
+  "reason": zod.string().optional(),
+  "requestId": zod.string().optional()
+})),
+  "lines": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number().int(),
+  "unitPriceCents": zod.number().int(),
+  "milk": zod.string(),
+  "temperature": zod.string(),
+  "menuItemId": zod.string().nullable(),
+  "category": zod.string()
+}))
+}))
+})
+
+
+export const GetAdminMenuResponse = zod.object({
+  "revision": zod.number().int(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "category": zod.enum(['coffee', 'tea', 'treats']),
+  "priceCents": zod.number().int(),
+  "available": zod.boolean(),
+  "icon": zod.string(),
+  "badge": zod.string(),
+  "version": zod.number().int(),
+  "archived": zod.boolean(),
+  "catalogRevision": zod.number().int()
+}))
+})
+
+
+export const createMenuItemBodyNameMax = 80;
+
+export const createMenuItemBodyDescriptionMax = 250;
+
+export const createMenuItemBodyPriceCentsMin = 50;
+export const createMenuItemBodyPriceCentsMax = 10000;
+
+export const createMenuItemBodyRequestIdMin = 10;
+export const createMenuItemBodyRequestIdMax = 100;
+
+
+
+export const CreateMenuItemBody = zod.object({
+  "name": zod.string().min(1).max(createMenuItemBodyNameMax),
+  "description": zod.string().max(createMenuItemBodyDescriptionMax),
+  "priceCents": zod.number().int().min(createMenuItemBodyPriceCentsMin).max(createMenuItemBodyPriceCentsMax),
+  "available": zod.boolean(),
+  "category": zod.enum(['coffee', 'tea', 'treats']),
+  "requestId": zod.string().min(createMenuItemBodyRequestIdMin).max(createMenuItemBodyRequestIdMax)
+})
+
+export const CreateMenuItemResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "category": zod.enum(['coffee', 'tea', 'treats']),
+  "priceCents": zod.number().int(),
+  "available": zod.boolean(),
+  "icon": zod.string(),
+  "badge": zod.string(),
+  "version": zod.number().int(),
+  "archived": zod.boolean(),
+  "catalogRevision": zod.number().int()
+})
+
+
+export const GetAnalyticsQueryParams = zod.object({
+  "start": zod.date().optional(),
+  "end": zod.date().optional()
+})
+
+export const GetAnalyticsResponse = zod.object({
+  "period": zod.object({
+  "start": zod.string(),
+  "end": zod.string()
+}),
+  "timezone": zod.string(),
+  "generatedAt": zod.string(),
+  "definitions": zod.string(),
+  "eligibleOrders": zod.number().int(),
+  "unitsSold": zod.number().int(),
+  "grossItemSalesCents": zod.number().int(),
+  "orderVolume": zod.number().int(),
+  "excludedCount": zod.number().int(),
+  "practiceCount": zod.number().int(),
+  "rankings": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "category": zod.string(),
+  "units": zod.number().int(),
+  "salesCents": zod.number().int()
+})),
+  "categoryTotals": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "category": zod.string(),
+  "units": zod.number().int(),
+  "salesCents": zod.number().int()
+})),
+  "byHour": zod.array(zod.object({
+  "label": zod.string(),
+  "orders": zod.number().int()
+})),
+  "byDay": zod.array(zod.object({
+  "label": zod.string(),
+  "orders": zod.number().int()
+})),
+  "statusCounts": zod.array(zod.object({
+  "label": zod.string(),
+  "orders": zod.number().int()
+}))
+})
+
+
+export const GetEventHealthResponse = zod.object({
+  "rabbitConfigured": zod.boolean(),
+  "mode": zod.string(),
+  "delivery": zod.object({
+  "pending": zod.number().int(),
+  "maxAttempts": zod.number().int(),
+  "oldestPendingSeconds": zod.number().int()
+})
 })
 
 

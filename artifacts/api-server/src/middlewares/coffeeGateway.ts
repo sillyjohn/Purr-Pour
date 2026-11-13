@@ -61,7 +61,7 @@ export const coffeeIdentity: RequestHandler = async (req, res, next) => {
     }
     identity = { id: `guest:${guest}`, role: "customer", name: "Friend" };
   }
-  if (req.method === "POST") {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     const now = Date.now();
     // Per-owner and per-IP limits prevent signed-cookie rotation bypass.
     const ip = req.ip || req.socket.remoteAddress || "unknown";
@@ -70,8 +70,9 @@ export const coffeeIdentity: RequestHandler = async (req, res, next) => {
       if (!limit || limit.reset < now) limit = { reset: now + 60_000, count: 0 };
       limit.count++;
       rateLimits.set(id, limit);
-      if (limit.count > (id.startsWith("ip:") ? 60 : 10)) {
-        res.status(429).json({ error: "Please wait a moment before placing another order" });
+      const ceiling = id.startsWith("ip:") ? 180 : identity.role === "customer" ? 10 : 120;
+      if (limit.count > ceiling) {
+        res.status(429).json({ error: "Please wait a moment before making another change" });
         return;
       }
     }
