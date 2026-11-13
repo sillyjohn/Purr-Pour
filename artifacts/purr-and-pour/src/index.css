@@ -474,9 +474,12 @@ button{touch-action:manipulation}
 .barista-spot{position:absolute;z-index:2;left:41%;bottom:27%;transform:translateX(-50%);display:flex;align-items:end;gap:clamp(2px,1vw,14px);pointer-events:none}
 .barista-button{position:relative;display:block;width:96px;height:100px;min-width:60px;min-height:60px;padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto}
 .barista-visual{position:absolute;left:50%;bottom:0;display:block;transform:translateX(-50%) scale(.76);transform-origin:bottom center;pointer-events:none}
-.barista-name{position:absolute;z-index:3;left:41%;bottom:6%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:.8cqw;width:30%;height:12%;white-space:nowrap;padding:.5cqw 1cqw;background:#ead5a3;border:.35cqw solid #5b3f29;border-radius:1.4cqw;box-shadow:0 .5cqw 0 #49311f40;color:#49311f;font-size:2.4cqw;pointer-events:none}
+.barista-name{position:absolute;z-index:3;left:41%;bottom:11%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:.6cqw;width:22%;height:8.5%;white-space:nowrap;padding:.3cqw 1.4cqw;background:linear-gradient(#dfbd89,#cf9e65);border:.25cqw solid #765032;border-radius:.7cqw;box-shadow:inset 0 .2cqw 0 #f2d7ae,0 .2cqw .2cqw #49311f50;color:#49311f;font-size:2.05cqw;pointer-events:none}
+.barista-name::before,.barista-name::after{content:"";position:absolute;top:50%;width:.45cqw;height:.45cqw;transform:translateY(-50%);border-radius:50%;background:#765032;box-shadow:0 .1cqw 0 #f2d7ae}
+.barista-name::before{left:.6cqw}
+.barista-name::after{right:.6cqw}
 .barista-name strong{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.barista-name small{flex-shrink:0;font-family:'VT323',monospace;font-size:2.8cqw;color:#745336}
+.barista-name small{flex-shrink:0;font-family:'VT323',monospace;font-size:2.3cqw;color:#593d25}
 .guest-pet{align-self:end;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;pointer-events:auto}
 .speech-anchor{position:absolute;bottom:calc(100% - 14px);left:50%;transform:translateX(-50%);width:max-content;max-width:230px;z-index:7}
 @media(max-width:640px){
