@@ -62,7 +62,17 @@ SSE subscriptions are scoped to the signed-in identity or signed guest cookie. S
 
 Stripe is not connected. Real order attempts return HTTP 503 **without taking payment or creating a fulfillable order**. The interface offers clearly labeled practice orders only. No card inputs, wallet buttons, fake payment completion, outbound email/SMS, or live coffee fulfillment are provided.
 
-Practice orders persist in the staff-controlled queue; automatic advancement is disabled. They never become paid orders and never earn loyalty. Complete means ready for pickup, not collected.
+Normal practice orders persist in the staff-controlled queue; automatic advancement is disabled for them. Only orders explicitly created through the navbar Diagram map advance automatically, using a durable demo worker. All remain unpaid, never earn loyalty, and are marked DO NOT MAKE. Complete means ready for pickup, not collected.
+
+## Recorded diagram demo
+
+`POST /api/diagram/runs` accepts a menu item, quantity, catalog revision and idempotency request ID. Only that visitor can list/read/acknowledge their runs. Guests use the existing signed cookie. The worker validates the current menu, creates an actual practice order using normal order logic, waits about four seconds per demo stage, and applies audited In progress / Complete transitions. Cancellation or staff intervention stops automation. The input, results, measured operation durations and separate demo waits are persisted in PostgreSQL. The worker resumes due runs after restart, rather than relying on browser timers.
+
+`diagram.updated` invalidations share the transactional outbox and authenticated SSE transport. The final browser-receipt step is acknowledged separately; a restored snapshot alone is not represented as an SSE receipt. Replay reads saved steps, never places an order, changes order status or repeats a payment. Stripe is explicitly skipped; RabbitMQ remains unconnected unless configured.
+
+Apply `migrations/005_diagram_runs.sql` through the normal explicit schema rollout before enabling this feature on an existing database. Development migration is included in the post-merge script; no startup/build DDL was added. New installations include the table in `schema.sql`.
+
+Run `node scripts/src/check-diagram.mjs` against the running development app for black-box checks of two different orders, a recorded validation failure, SSE delivery, guest isolation, retry idempotency and the normal-order manual-status boundary.
 
 Only preserved historical pickup facts (`legacy_collected=true`) with `practice=false` and `payment_status='paid'` count toward loyalty. New readiness never creates a pickup fact; a new pickup-confirmation policy needs separate approval. Miso is the starter; Mochi unlocks at 5 orders and Biscuit at 10. All designs can be previewed without claiming to own them.
 

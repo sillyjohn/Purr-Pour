@@ -11,6 +11,57 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /diagram/runs:
+    get:
+      operationId: listDiagramRuns
+      summary: Recent diagram demo runs owned by this visitor
+      responses:
+        "200":
+          description: Persistent runs, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/DiagramRun" } }
+    post:
+      operationId: startDiagramRun
+      summary: Start one real, automatically advancing practice order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DiagramRunInput" }
+      responses:
+        "202":
+          description: Run accepted; watch diagram.updated events and fetch snapshots
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DiagramRun" }
+  /diagram/runs/{id}:
+    get:
+      operationId: getDiagramRun
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Owner-scoped run including recorded steps and timings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DiagramRun" }
+  /diagram/runs/{id}/received:
+    post:
+      operationId: acknowledgeDiagramRun
+      summary: Record browser receipt of the final order event; never repeats an order
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Updated run, idempotent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DiagramRun" }
   /healthz:
     get:
       operationId: healthCheck
@@ -337,12 +388,51 @@ paths:
       operationId: streamEvents
       responses:
         "200":
-          description: Audience-filtered order.updated, queue.updated and menu.updated invalidations. Subscribe before snapshots on every connected event. No durable replay.
+          description: Audience-filtered order.updated, queue.updated, menu.updated, shop.updated and diagram.updated invalidations. Subscribe before snapshots on every connected event. SSE is not replayed; diagram replay uses persisted run snapshots.
           content:
             text/event-stream:
               schema: { type: string }
 components:
   schemas:
+    DiagramRunInput:
+      type: object
+      required: [menuItemId, quantity, catalogRevision, requestId]
+      properties:
+        menuItemId: { type: string, minLength: 1, maxLength: 80 }
+        quantity: { type: integer }
+        catalogRevision: { type: integer, minimum: 1 }
+        requestId: { type: string, minLength: 10, maxLength: 100 }
+    DiagramStep:
+      type: object
+      required: [id, layer, label, result, state, startedAt, durationMs]
+      properties:
+        id: { type: string }
+        layer: { type: string, enum: [page, gateway, server, database, services] }
+        label: { type: string }
+        result: { type: string }
+        state: { type: string, enum: [running, done, failed, skipped] }
+        startedAt: { type: string, format: date-time }
+        durationMs: { type: integer, minimum: 0 }
+    DiagramRun:
+      type: object
+      required: [id, status, version, createdAt, updatedAt, input, steps, orderId, orderNumber, orderStatus, receiptAcknowledged]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [queued, running, complete, failed, cancelled] }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        input:
+          type: object
+          required: [menuItemId, quantity]
+          properties:
+            menuItemId: { type: string }
+            quantity: { type: integer }
+        steps: { type: array, items: { $ref: "#/components/schemas/DiagramStep" } }
+        orderId: { type: [string, "null"] }
+        orderNumber: { type: [string, "null"] }
+        orderStatus: { type: [string, "null"] }
+        receiptAcknowledged: { type: boolean }
     EventHealth:
       type: object
       required: [rabbitConfigured, mode, delivery]

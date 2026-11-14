@@ -39,6 +39,7 @@ A single-page, pixel-art coffee shop where interactive pet baristas accompany gu
 - The user explicitly chose to keep the authentication gateway when separating frontend and backend. This is a source-folder reorganization, not an authentication migration.
 - Never make the first registering customer an administrator. Privileged roles require an explicit, owner-authorized grant to a verified account.
 - Practice mode is deliberate while Stripe and RabbitMQ are not connected. Do not represent practice orders as purchases, award them loyalty, or show fake payment/wallet controls.
+- The navbar Diagram map demonstrates real practice orders with automatic progression to Complete (ready for pickup). This automation applies only to orders created through the diagram, never normal practice orders. Replay is visualization only, not order resubmission.
 - The user approved a first Replit release as a practice site on one server. Keep local event transport single-instance; do not enable multiple replicas until RabbitMQ is connected. Railway remains a possible later target.
 - `/admin/*` uses real Clerk sign-in, server-returned admin role and live Java/PostgreSQL operations. Canvas credentials and role controls never grant app access.
 

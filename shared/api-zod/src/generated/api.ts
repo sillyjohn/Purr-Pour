@@ -9,6 +9,160 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Recent diagram demo runs owned by this visitor
+ */
+export const listDiagramRunsResponseItemsItemStepsItemDurationMsMin = 0;
+
+
+
+export const ListDiagramRunsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['queued', 'running', 'complete', 'failed', 'cancelled']),
+  "version": zod.number().int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "input": zod.object({
+  "menuItemId": zod.string(),
+  "quantity": zod.number().int()
+}),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "layer": zod.enum(['page', 'gateway', 'server', 'database', 'services']),
+  "label": zod.string(),
+  "result": zod.string(),
+  "state": zod.enum(['running', 'done', 'failed', 'skipped']),
+  "startedAt": zod.coerce.date(),
+  "durationMs": zod.number().int().min(listDiagramRunsResponseItemsItemStepsItemDurationMsMin)
+})),
+  "orderId": zod.string().nullable(),
+  "orderNumber": zod.string().nullable(),
+  "orderStatus": zod.string().nullable(),
+  "receiptAcknowledged": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Start one real, automatically advancing practice order
+ */
+export const startDiagramRunBodyMenuItemIdMax = 80;
+
+
+export const startDiagramRunBodyRequestIdMin = 10;
+export const startDiagramRunBodyRequestIdMax = 100;
+
+
+
+export const StartDiagramRunBody = zod.object({
+  "menuItemId": zod.string().min(1).max(startDiagramRunBodyMenuItemIdMax),
+  "quantity": zod.number().int(),
+  "catalogRevision": zod.number().int().min(1),
+  "requestId": zod.string().min(startDiagramRunBodyRequestIdMin).max(startDiagramRunBodyRequestIdMax)
+})
+
+export const startDiagramRunResponseStepsItemDurationMsMin = 0;
+
+
+
+export const StartDiagramRunResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['queued', 'running', 'complete', 'failed', 'cancelled']),
+  "version": zod.number().int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "input": zod.object({
+  "menuItemId": zod.string(),
+  "quantity": zod.number().int()
+}),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "layer": zod.enum(['page', 'gateway', 'server', 'database', 'services']),
+  "label": zod.string(),
+  "result": zod.string(),
+  "state": zod.enum(['running', 'done', 'failed', 'skipped']),
+  "startedAt": zod.coerce.date(),
+  "durationMs": zod.number().int().min(startDiagramRunResponseStepsItemDurationMsMin)
+})),
+  "orderId": zod.string().nullable(),
+  "orderNumber": zod.string().nullable(),
+  "orderStatus": zod.string().nullable(),
+  "receiptAcknowledged": zod.boolean()
+})
+
+
+export const GetDiagramRunParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const getDiagramRunResponseStepsItemDurationMsMin = 0;
+
+
+
+export const GetDiagramRunResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['queued', 'running', 'complete', 'failed', 'cancelled']),
+  "version": zod.number().int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "input": zod.object({
+  "menuItemId": zod.string(),
+  "quantity": zod.number().int()
+}),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "layer": zod.enum(['page', 'gateway', 'server', 'database', 'services']),
+  "label": zod.string(),
+  "result": zod.string(),
+  "state": zod.enum(['running', 'done', 'failed', 'skipped']),
+  "startedAt": zod.coerce.date(),
+  "durationMs": zod.number().int().min(getDiagramRunResponseStepsItemDurationMsMin)
+})),
+  "orderId": zod.string().nullable(),
+  "orderNumber": zod.string().nullable(),
+  "orderStatus": zod.string().nullable(),
+  "receiptAcknowledged": zod.boolean()
+})
+
+
+/**
+ * @summary Record browser receipt of the final order event; never repeats an order
+ */
+export const AcknowledgeDiagramRunParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const acknowledgeDiagramRunResponseStepsItemDurationMsMin = 0;
+
+
+
+export const AcknowledgeDiagramRunResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['queued', 'running', 'complete', 'failed', 'cancelled']),
+  "version": zod.number().int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "input": zod.object({
+  "menuItemId": zod.string(),
+  "quantity": zod.number().int()
+}),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "layer": zod.enum(['page', 'gateway', 'server', 'database', 'services']),
+  "label": zod.string(),
+  "result": zod.string(),
+  "state": zod.enum(['running', 'done', 'failed', 'skipped']),
+  "startedAt": zod.coerce.date(),
+  "durationMs": zod.number().int().min(acknowledgeDiagramRunResponseStepsItemDurationMsMin)
+})),
+  "orderId": zod.string().nullable(),
+  "orderNumber": zod.string().nullable(),
+  "orderStatus": zod.string().nullable(),
+  "receiptAcknowledged": zod.boolean()
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */

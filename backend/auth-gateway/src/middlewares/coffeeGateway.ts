@@ -13,10 +13,12 @@ export const coffeeCookieParser = cookieParser(guestKey);
 
 type Identity = { id: string; name: string; role: "customer" | "staff" | "admin" };
 const identities = new WeakMap<Request, Identity>();
+const gatewayStarts = new WeakMap<Request, number>();
 const roles = new Map<string, { expires: number; identity: Identity }>();
 const rateLimits = new Map<string, { reset: number; count: number }>();
 
 export const coffeeIdentity: RequestHandler = async (req, res, next) => {
+  gatewayStarts.set(req, performance.now());
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     // SameSite=Lax guest cookies plus strict Origin and Fetch Metadata checks.
     const origin = req.get("origin");
@@ -95,6 +97,7 @@ export const coffeeGateway = createProxyMiddleware<Request>({
       proxyReq.setHeader("X-Coffee-Identity", identity?.id || "");
       proxyReq.setHeader("X-Coffee-Role", identity?.role || "customer");
       proxyReq.setHeader("X-Coffee-Name", identity?.name || "Friend");
+      proxyReq.setHeader("X-Coffee-Gateway-Ms", String(Math.max(0, Math.round(performance.now() - (gatewayStarts.get(req) ?? performance.now())))));
       proxyReq.removeHeader("cookie");
       proxyReq.removeHeader("authorization");
       fixRequestBody(proxyReq, req);

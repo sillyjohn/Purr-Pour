@@ -5,6 +5,87 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface DiagramRunInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  menuItemId: string;
+  quantity: number;
+  /** @minimum 1 */
+  catalogRevision: number;
+  /**
+     * @minLength 10
+     * @maxLength 100
+     */
+  requestId: string;
+}
+
+export type DiagramStepLayer = typeof DiagramStepLayer[keyof typeof DiagramStepLayer];
+
+
+export const DiagramStepLayer = {
+  page: 'page',
+  gateway: 'gateway',
+  server: 'server',
+  database: 'database',
+  services: 'services',
+} as const;
+
+export type DiagramStepState = typeof DiagramStepState[keyof typeof DiagramStepState];
+
+
+export const DiagramStepState = {
+  running: 'running',
+  done: 'done',
+  failed: 'failed',
+  skipped: 'skipped',
+} as const;
+
+export interface DiagramStep {
+  id: string;
+  layer: DiagramStepLayer;
+  label: string;
+  result: string;
+  state: DiagramStepState;
+  startedAt: string;
+  /** @minimum 0 */
+  durationMs: number;
+}
+
+export type DiagramRunStatus = typeof DiagramRunStatus[keyof typeof DiagramRunStatus];
+
+
+export const DiagramRunStatus = {
+  queued: 'queued',
+  running: 'running',
+  complete: 'complete',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+export type DiagramRunInputProperty = {
+  menuItemId: string;
+  quantity: number;
+};
+
+export interface DiagramRun {
+  id: string;
+  status: DiagramRunStatus;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  input: DiagramRunInputProperty;
+  steps: DiagramStep[];
+  /** @nullable */
+  orderId: string | null;
+  /** @nullable */
+  orderNumber: string | null;
+  /** @nullable */
+  orderStatus: string | null;
+  receiptAcknowledged: boolean;
+}
+
 export type EventHealthDelivery = {
   pending: number;
   maxAttempts: number;
@@ -369,6 +450,10 @@ export interface Analytics {
 export interface HealthStatus {
   status: string;
 }
+
+export type ListDiagramRuns200 = {
+  items: DiagramRun[];
+};
 
 export type GetOrdersParams = {
 cursor?: string;

@@ -9,7 +9,7 @@ if (process.env.REPLIT_DEPLOYMENT === "1" || process.env.NODE_ENV === "productio
 const db = new pg.Client({connectionString: process.env.DATABASE_URL});
 try {
   await db.connect();
-  for (const name of ["002_admin_operations.sql", "003_preparation_timestamps.sql", "004_shop_subtitle.sql"]) {
+  for (const name of ["002_admin_operations.sql", "003_preparation_timestamps.sql", "004_shop_subtitle.sql", "005_diagram_runs.sql"]) {
     const path = fileURLToPath(new URL(`../../backend/coffee-api/src/main/resources/migrations/${name}`, import.meta.url));
     await db.query(await readFile(path, "utf8"));
   }

@@ -31,7 +31,7 @@ export function LiveData({children}: {children: ReactNode}) {
       setStatus(navigator.onLine ? "reconnecting" : "offline");
       source = new EventSource(`${basePath}/api/events`, {withCredentials: true});
       source.addEventListener("connected", () => {attempt = 0; void resync();});
-      for (const name of ["order.updated", "queue.updated", "menu.updated", "shop.updated"]) {
+      for (const name of ["order.updated", "queue.updated", "menu.updated", "shop.updated", "diagram.updated"]) {
         source.addEventListener(name, (ev) => {
           try {
             const event = JSON.parse((ev as MessageEvent).data);
@@ -40,6 +40,7 @@ export function LiveData({children}: {children: ReactNode}) {
             if (seen.has(event.eventId) || event.aggregateVersion <= (versions.get(key) ?? 0)) return;
             seen.add(event.eventId); if (seen.size > 1000) seen.delete(seen.values().next().value!);
             versions.set(key, event.aggregateVersion);
+            if (name === "diagram.updated") window.dispatchEvent(new CustomEvent("coffee-diagram-event", {detail: event}));
             if (syncing) buffered = true;
             else void qc.invalidateQueries();
           } catch {setStatus("resyncing"); void resync();}

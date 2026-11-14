@@ -158,7 +158,7 @@ public class CoffeeStore {
     }
     static ResponseStatusException fail(int status,String message) { return new ResponseStatusException(HttpStatus.valueOf(status),message); }
     // Every write and consistent queue/catalog snapshot locks metadata first.
-    private void lock() { db.queryForObject("SELECT id FROM coffee_revisions WHERE id=1 FOR UPDATE",Integer.class); }
+    void lock() { db.queryForObject("SELECT id FROM coffee_revisions WHERE id=1 FOR UPDATE",Integer.class); }
     private long revision(String field) {
         if (!List.of("queue_version","catalog_revision").contains(field)) throw new IllegalArgumentException();
         return db.queryForObject("SELECT "+field+" FROM coffee_revisions WHERE id=1",Long.class);
@@ -298,7 +298,7 @@ public class CoffeeStore {
         event(owner,"order.updated",(String)order.get("id"),((Number)order.get("version")).longValue(),
             Map.of("id",order.get("id"),"status",order.get("status"),"version",order.get("version")));
     }
-    private void event(String owner,String type,String aggregate,long version,Map<String,Object> data) {
+    void event(String owner,String type,String aggregate,long version,Map<String,Object> data) {
         String id=UUID.randomUUID().toString();
         db.update("INSERT INTO coffee_outbox(id,owner_id,payload) VALUES(?,?,?::jsonb)",id,owner,
             encode(Map.of("eventId",id,"type",type,"aggregateId",aggregate,"aggregateVersion",version,"occurredAt",Instant.now().toString(),"data",data)));

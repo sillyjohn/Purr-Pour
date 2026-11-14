@@ -123,7 +123,7 @@ public class OrderEvents {
             String id = (String) row.get("id");
             try {
                 var payload=store.decode(row.get("payload").toString());
-                if(payload==null || !List.of("order.updated","queue.updated","menu.updated","shop.updated").contains(payload.get("type"))) {
+                if(payload==null || !List.of("order.updated","queue.updated","menu.updated","shop.updated","diagram.updated").contains(payload.get("type"))) {
                     throw new IllegalStateException("Unsupported event envelope");
                 }
                 var event = Map.of("id", id, "owner", row.get("owner_id"), "event", payload);

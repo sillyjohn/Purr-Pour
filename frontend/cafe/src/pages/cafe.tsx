@@ -17,7 +17,8 @@ import {
   type Order,
   type Pet,
 } from "@workspace/api-client-react";
-import { Settings2, UserRound, RotateCw, Lock, Check } from "lucide-react";
+import { Settings2, UserRound, RotateCw, Lock, Check, Network } from "lucide-react";
+import { DiagramMap } from "@/components/diagram-map";
 import { PetSprite, usePetMachine } from "@/components/pet-sprite";
 import { AccountDrawer, AdminDrawer, CartDrawer, ChalkDrawer, SettingsDrawer, StaffDrawer, type DrawerName } from "@/components/drawers";
 import { CafeScene } from "@/components/cafe-scene";
@@ -166,6 +167,7 @@ export default function Cafe() {
   const isStaff = role === "staff" || role === "admin";
 
   const [drawer, setDrawer] = useState<DrawerName>(null);
+  const [diagramOpen, setDiagramOpen] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("diagram") === "1");
   const [cat, setCat] = useState<"coffee" | "tea" | "treats">("coffee");
   const [lines, setLinesState] = useState<CartLine[]>(() => {
     try { return JSON.parse(localStorage.getItem(CART_KEY) || "[]"); } catch { return []; }
@@ -267,6 +269,7 @@ export default function Cafe() {
             <span className={`h-2 w-2 ${live === "connected" ? "bg-[hsl(140_45%_40%)]" : "bg-[hsl(var(--lamp))]"}`} />
             {live}
           </span>
+          <button className={navBtn} aria-label="Diagram map" aria-haspopup="dialog" onClick={() => setDiagramOpen(true)} data-testid="button-open-diagram"><Network size={16} /><span className="hidden md:inline">Diagram map</span></button>
           <button className={navBtn} aria-label="Settings" onClick={() => setDrawer("settings")} data-testid="button-open-settings"><Settings2 size={16} /></button>
           <button className={navBtn} aria-label={me.data?.signedIn ? "Account" : "Sign in"} onClick={() => setDrawer("account")} data-testid="button-open-account"><UserRound size={16} /><span className="hidden md:inline">{me.data?.signedIn ? me.data.name.split(" ")[0] || "You" : "Sign in"}</span></button>
         </div>
@@ -397,6 +400,7 @@ export default function Cafe() {
         }} />
       <SettingsDrawer open={drawer === "settings"} onClose={() => setDrawer(null)} me={me.data} pets={petList} />
       <AccountDrawer open={drawer === "account"} onClose={() => setDrawer(null)} me={me.data} onStaff={() => setDrawer("staff")} />
+      <DiagramMap open={diagramOpen} onClose={() => setDiagramOpen(false)} />
       {isStaff && <StaffDrawer open={drawer === "staff"} onClose={() => setDrawer(null)} enabled={isStaff} />}
     </div>
   );

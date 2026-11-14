@@ -27,11 +27,14 @@ import type {
 import type {
   Analytics,
   Customer,
+  DiagramRun,
+  DiagramRunInput,
   EventHealth,
   GetAnalyticsParams,
   GetOrdersParams,
   GetStaffOrdersParams,
   HealthStatus,
+  ListDiagramRuns200,
   MenuCatalog,
   MenuItem,
   MenuItemInput,
@@ -76,6 +79,364 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListDiagramRunsUrl = () => {
+
+
+
+
+  return `/api/diagram/runs`
+}
+
+/**
+ * @summary Recent diagram demo runs owned by this visitor
+ */
+export const listDiagramRuns = async ( options?: Parameters<typeof customFetch>[1]): Promise<ListDiagramRuns200> => {
+
+  return customFetch<ListDiagramRuns200>(getListDiagramRunsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDiagramRunsQueryKey = () => {
+    return [
+    `/api/diagram/runs`
+    ] as const;
+    }
+
+
+export const getListDiagramRunsQueryOptions = <TData = Awaited<ReturnType<typeof listDiagramRuns>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagramRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDiagramRunsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDiagramRuns>>> = ({ signal }) => listDiagramRuns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDiagramRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDiagramRunsQueryResult = NonNullable<Awaited<ReturnType<typeof listDiagramRuns>>>
+export type ListDiagramRunsQueryError = ErrorType<unknown>
+
+
+export function useListDiagramRuns<TData = Awaited<ReturnType<typeof listDiagramRuns>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagramRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiagramRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listDiagramRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDiagramRuns<TData = Awaited<ReturnType<typeof listDiagramRuns>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagramRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiagramRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listDiagramRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDiagramRuns<TData = Awaited<ReturnType<typeof listDiagramRuns>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagramRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Recent diagram demo runs owned by this visitor
+ */
+
+export function useListDiagramRuns<TData = Awaited<ReturnType<typeof listDiagramRuns>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagramRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDiagramRunsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartDiagramRunUrl = () => {
+
+
+
+
+  return `/api/diagram/runs`
+}
+
+/**
+ * @summary Start one real, automatically advancing practice order
+ */
+export const startDiagramRun = async (diagramRunInput: DiagramRunInput, options?: Parameters<typeof customFetch>[1]): Promise<DiagramRun> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DiagramRun>(getStartDiagramRunUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(diagramRunInput)
+  }
+);}
+
+
+
+
+
+export const getStartDiagramRunMutationKey = () => ['startDiagramRun'] as const;
+
+export const getStartDiagramRunMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startDiagramRun>>, TError,StartDiagramRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startDiagramRun>>, TError,StartDiagramRunMutationVariables, TContext> => {
+
+const mutationKey = getStartDiagramRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startDiagramRun>>, StartDiagramRunMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  startDiagramRun(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartDiagramRunMutationResult = NonNullable<Awaited<ReturnType<typeof startDiagramRun>>>
+    export type StartDiagramRunMutationBody = BodyType<DiagramRunInput>
+    export type StartDiagramRunMutationError = ErrorType<unknown>
+    export type StartDiagramRunMutationVariables = {data: BodyType<DiagramRunInput>}
+
+    /**
+ * @summary Start one real, automatically advancing practice order
+ */
+export const useStartDiagramRun = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startDiagramRun>>, TError,StartDiagramRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startDiagramRun>>,
+        TError,
+        StartDiagramRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartDiagramRunMutationOptions(options), queryClient);
+    }
+
+export const getGetDiagramRunUrl = (id: string,) => {
+
+
+
+
+  return `/api/diagram/runs/${id}`
+}
+
+export const getDiagramRun = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<DiagramRun> => {
+
+  return customFetch<DiagramRun>(getGetDiagramRunUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDiagramRunQueryKey = (id: string,) => {
+    return [
+    `/api/diagram/runs/${id}`
+    ] as const;
+    }
+
+
+export const getGetDiagramRunQueryOptions = <TData = Awaited<ReturnType<typeof getDiagramRun>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiagramRun>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDiagramRunQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDiagramRun>>> = ({ signal }) => getDiagramRun(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDiagramRun>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDiagramRunQueryResult = NonNullable<Awaited<ReturnType<typeof getDiagramRun>>>
+export type GetDiagramRunQueryError = ErrorType<unknown>
+
+
+export function useGetDiagramRun<TData = Awaited<ReturnType<typeof getDiagramRun>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiagramRun>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDiagramRun>>,
+          TError,
+          Awaited<ReturnType<typeof getDiagramRun>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDiagramRun<TData = Awaited<ReturnType<typeof getDiagramRun>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiagramRun>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDiagramRun>>,
+          TError,
+          Awaited<ReturnType<typeof getDiagramRun>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDiagramRun<TData = Awaited<ReturnType<typeof getDiagramRun>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiagramRun>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetDiagramRun<TData = Awaited<ReturnType<typeof getDiagramRun>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDiagramRun>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDiagramRunQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAcknowledgeDiagramRunUrl = (id: string,) => {
+
+
+
+
+  return `/api/diagram/runs/${id}/received`
+}
+
+/**
+ * @summary Record browser receipt of the final order event; never repeats an order
+ */
+export const acknowledgeDiagramRun = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<DiagramRun> => {
+
+  return customFetch<DiagramRun>(getAcknowledgeDiagramRunUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAcknowledgeDiagramRunMutationKey = () => ['acknowledgeDiagramRun'] as const;
+
+export const getAcknowledgeDiagramRunMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acknowledgeDiagramRun>>, TError,AcknowledgeDiagramRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acknowledgeDiagramRun>>, TError,AcknowledgeDiagramRunMutationVariables, TContext> => {
+
+const mutationKey = getAcknowledgeDiagramRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acknowledgeDiagramRun>>, AcknowledgeDiagramRunMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  acknowledgeDiagramRun(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcknowledgeDiagramRunMutationResult = NonNullable<Awaited<ReturnType<typeof acknowledgeDiagramRun>>>
+
+    export type AcknowledgeDiagramRunMutationError = ErrorType<unknown>
+    export type AcknowledgeDiagramRunMutationVariables = {id: string}
+
+    /**
+ * @summary Record browser receipt of the final order event; never repeats an order
+ */
+export const useAcknowledgeDiagramRun = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acknowledgeDiagramRun>>, TError,AcknowledgeDiagramRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acknowledgeDiagramRun>>,
+        TError,
+        AcknowledgeDiagramRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAcknowledgeDiagramRunMutationOptions(options), queryClient);
+    }
 
 export const getHealthCheckUrl = () => {
 
