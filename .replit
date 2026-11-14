@@ -2,7 +2,7 @@ modules = ["nodejs-24", "java-graalvm22.3", "python-base-3.13", "postgresql-16"]
 
 [deployment]
 router = "application"
-deploymentTarget = "autoscale"
+deploymentTarget = "vm"
 
 [deployment.postBuild]
 args = ["pnpm", "store", "prune"]
@@ -26,3 +26,6 @@ channel = "stable-25_05"
 
 [userenv.shared]
 SHOP_TIMEZONE = "America/Los_Angeles"
+
+[userenv.production]
+COFFEE_ALLOW_LOCAL_PRACTICE = "true"
