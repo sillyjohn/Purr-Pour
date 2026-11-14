@@ -34,7 +34,7 @@ export function CafeScene({
   const kind = pet ? spriteKind(pet) : "ginger";
   return (
     <>
-    <main className="cafe-playfield" aria-label="Purr & Pour cafe">
+    <main className="cafe-playfield" aria-label="Purra & Pour cafe">
       <div className="cafe-wall" aria-hidden="true">
         <ArchedWindow reduced={reduced} />
         <div className="wall-lamp">

@@ -29,7 +29,7 @@ function SubtitleEditor({shop}: {shop: Shop}) {
     <input id="shop-subtitle" className="admin-field" value={subtitle} maxLength={80} required disabled={save.isPending}
       aria-describedby="subtitle-help" data-testid="input-shop-subtitle"
       onChange={(e) => {setDraft({subtitle: e.target.value, version: draft?.version ?? shop.version}); setMessage(""); save.reset();}} />
-    <p id="subtitle-help">One line, 1–80 characters. Appears below Purr &amp; Pour. {subtitle.length}/80</p>
+    <p id="subtitle-help">One line, 1–80 characters. Appears below Purra &amp; Pour. {subtitle.length}/80</p>
     {!valid && <p role="alert">Enter a nonblank subtitle of up to 80 characters without line breaks.</p>}
     {stale && <p role="alert">Another admin changed the subtitle. Your draft is preserved. Reload the saved subtitle before saving.</p>}
     {save.error && <p role="alert">{apiError(save.error)}</p>}

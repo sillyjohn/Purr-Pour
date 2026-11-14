@@ -1,4 +1,4 @@
-# Purr & Pour
+# Purra & Pour
 
 A single-page, pixel-art coffee shop where interactive pet baristas accompany guest ordering and announce order status.
 

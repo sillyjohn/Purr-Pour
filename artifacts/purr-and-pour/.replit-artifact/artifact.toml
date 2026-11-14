@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Purr & Pour"
+title = "Purra & Pour"
 description = "A playable pixel-art neighborhood coffee shop with collectible pet baristas, guest ordering, loyalty milestones, and an in-app staff queue."
 version = "1.0.0"
 id = "artifacts/purr-and-pour"

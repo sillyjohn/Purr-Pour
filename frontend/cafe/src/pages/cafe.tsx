@@ -260,7 +260,7 @@ export default function Cafe() {
         <div className="cafe-header-bar mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <img src={asset("/logo.svg")} alt="" className="pixelated h-9 w-9" />
           <div className="mr-auto leading-none">
-            <p className="font-pixel text-xl font-bold" data-testid="text-shop-name">{shop.data?.name ?? "Purr & Pour"}</p>
+            <p className="font-pixel text-xl font-bold" data-testid="text-shop-name">{shop.data?.name ?? "Purra & Pour"}</p>
             <p className="cafe-subtitle font-chalk text-muted-foreground text-base" title={shop.data?.subtitle} data-testid="text-shop-subtitle">{shop.data?.subtitle ?? "neighborhood counter, pickup only"}</p>
           </div>
           <span className="hidden items-center gap-1.5 text-xs sm:flex font-pixel" title="Live order updates" data-testid="status-live">

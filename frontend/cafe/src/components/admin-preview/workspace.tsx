@@ -26,7 +26,7 @@ export default function AdminWorkspace({view, onSignOut}: {view: View; onSignOut
     <header className="admin-header">
       <Link href="/" className="admin-brand" aria-label="Back to the café">
         <img className="admin-brand-mark" src={asset("/logo.svg")} alt="" />
-        <div><div className="admin-brand-name">Purr &amp; Pour</div><div className="admin-brand-sub">NEIGHBORHOOD COFFEE · OPERATIONS</div></div>
+        <div><div className="admin-brand-name">Purra &amp; Pour</div><div className="admin-brand-sub">NEIGHBORHOOD COFFEE · OPERATIONS</div></div>
       </Link>
       <span className="admin-flag" role="status">Live database · {live}{health.data && <> · {health.data.rabbitConfigured ? "RabbitMQ configured" : "Single-process practice updates"}{health.data.delivery.pending > 0 && <> · {health.data.delivery.pending} events pending ({health.data.delivery.oldestPendingSeconds}s)</>}</>}</span>
       <div className="admin-header-spacer" />

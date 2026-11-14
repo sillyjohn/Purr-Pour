@@ -44,7 +44,7 @@ export default function AdminPage() {
   const [location] = useLocation();
   useEffect(() => {
     const title = document.title;
-    document.title = "Café operations · Purr & Pour";
+    document.title = "Café operations · Purra & Pour";
     return () => {document.title = title;};
   }, []);
   if (!isLoaded) return <AdminLoading />;

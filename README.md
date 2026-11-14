@@ -1,4 +1,4 @@
-# Purr & Pour
+# Purra & Pour
 
 A single-page pixel-art café with collectible pet baristas and a connected admin workspace.
 

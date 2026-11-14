@@ -59,7 +59,7 @@ public class CoffeeController {
     @GetMapping("/shop")
     public Map<String, Object> shop() {
         var shop = new java.util.LinkedHashMap<>(store.shop());
-        shop.putAll(Map.of("name", "Purr & Pour", "currency", "USD",
+        shop.putAll(Map.of("name", "Purra & Pour", "currency", "USD",
             "announcement", "Good coffee. Better company.", "paymentEnabled", false,
             "rabbitEnabled", events.rabbitEnabled(), "practiceMode", true, "pickupMinutes", 10));
         return shop;
