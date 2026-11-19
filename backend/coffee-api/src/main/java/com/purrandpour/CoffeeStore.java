@@ -18,7 +18,7 @@ import java.time.ZoneId;
 import java.sql.Timestamp;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,11 +28,13 @@ public class CoffeeStore {
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
+    private final ApplicationEventPublisher signals;
 
-    public CoffeeStore(JdbcTemplate db, ObjectMapper json, TransactionTemplate tx) {
+    public CoffeeStore(JdbcTemplate db, ObjectMapper json, TransactionTemplate tx, ApplicationEventPublisher signals) {
         this.db = db;
         this.json = json;
         this.tx = tx;
+        this.signals = signals;
     }
 
     public Map<String, Object> decode(String text) {
@@ -302,6 +304,7 @@ public class CoffeeStore {
         String id=UUID.randomUUID().toString();
         db.update("INSERT INTO coffee_outbox(id,owner_id,payload) VALUES(?,?,?::jsonb)",id,owner,
             encode(Map.of("eventId",id,"type",type,"aggregateId",aggregate,"aggregateVersion",version,"occurredAt",Instant.now().toString(),"data",data)));
+        signals.publishEvent(new WorkerSignals.OutboxReady());
     }
     public Map<String,Object> queue(Identity who) {
         requireStaff(who);

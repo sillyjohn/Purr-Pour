@@ -39,7 +39,7 @@ public final class CoffeeStoreChecks {
     public static void main(String[] args)throws Exception {
         var source=new DriverManagerDataSource(System.getenv("COFFEE_JDBC_URL"),System.getenv("COFFEE_DB_USER"),System.getenv("COFFEE_DB_PASSWORD"));
         db=new JdbcTemplate(source);
-        store=new CoffeeStore(db,new ObjectMapper().findAndRegisterModules(),new TransactionTemplate(new DataSourceTransactionManager(source)));
+        store=new CoffeeStore(db,new ObjectMapper().findAndRegisterModules(),new TransactionTemplate(new DataSourceTransactionManager(source)),event -> {});
         // Roll back shared shop settings and outbox/request fixtures after focused checks.
         new TransactionTemplate(new DataSourceTransactionManager(source)).execute(t -> {
             var initial=store.shop();long sv=version(initial);
@@ -53,7 +53,7 @@ public final class CoffeeStoreChecks {
             var saved=store.updateShop(admin,input);
             check(saved.get("subtitle").equals(input.subtitle()),"Subtitle stored as literal text");
             check(version(saved)==sv+1,"Shop version increments");
-            var anotherStore=new CoffeeStore(new JdbcTemplate(source),new ObjectMapper().findAndRegisterModules(),new TransactionTemplate(new DataSourceTransactionManager(source)));
+            var anotherStore=new CoffeeStore(new JdbcTemplate(source),new ObjectMapper().findAndRegisterModules(),new TransactionTemplate(new DataSourceTransactionManager(source)),event -> {});
             check(anotherStore.shop().equals(saved),"Shop reads database, not instance memory");
             check(store.updateShop(admin,input).equals(store.decode(store.encode(saved))),"Shop retry deduplicated");
             fails(409,()->store.updateShop(admin,new CoffeeController.ShopInput("Stale",sv,request())));

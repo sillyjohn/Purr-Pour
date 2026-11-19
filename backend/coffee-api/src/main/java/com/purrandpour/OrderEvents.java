@@ -7,6 +7,11 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.sql.Timestamp;
+import java.time.Instant;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.*;
@@ -33,9 +38,11 @@ public class OrderEvents {
     private CachingConnectionFactory connection;
     private RabbitTemplate rabbit;
     private SimpleMessageListenerContainer listener;
+    private final DemandWorker deliveryWorker;
 
     public OrderEvents(JdbcTemplate db, CoffeeStore store) {
         this.db = db; this.store = store;
+        deliveryWorker = new DemandWorker("coffee-outbox", this::drainOutbox);
         String url = System.getenv("RABBITMQ_URL");
         if ((url == null || url.isBlank()) &&
             ("true".equals(System.getenv("COFFEE_REQUIRE_RABBITMQ")) ||
@@ -107,7 +114,22 @@ public class OrderEvents {
         }
     }
 
-    @Scheduled(fixedDelay=1000)
+    @EventListener(ApplicationReadyEvent.class)
+    public void recoverPendingEvents() { deliveryWorker.wake(); }
+
+    @TransactionalEventListener(fallbackExecution = true)
+    public void outboxCommitted(WorkerSignals.OutboxReady ignored) { deliveryWorker.wake(); }
+
+    private Instant drainOutbox() {
+        deliverOutbox();
+        // Includes outstanding leases so a restart cannot strand a claimed batch.
+        Timestamp next = db.queryForObject("""
+            SELECT min(greatest(next_attempt_at,coalesce(lease_until,next_attempt_at)))
+            FROM coffee_outbox
+            """, Timestamp.class);
+        return next == null ? null : next.toInstant();
+    }
+
     public void deliverOutbox() {
         // At-least-once publishing. Clients rehydrate rather than incrementing
         // loyalty counters from events, so a retried event cannot double-award.
@@ -161,6 +183,7 @@ public class OrderEvents {
 
     @PreDestroy
     public void close() {
+        deliveryWorker.close();
         subscribers.values().forEach(g -> g.forEach(s -> s.emitter().complete()));
         if (listener != null) listener.stop();
         if (connection != null) connection.destroy();

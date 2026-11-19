@@ -1,6 +1,7 @@
 package com.purrandpour;
 
 import com.purrandpour.SecurityConfig.Identity;
+import jakarta.annotation.PreDestroy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.sql.Timestamp;
@@ -9,7 +10,10 @@ import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +30,27 @@ public class DiagramRuns {
     private final JdbcTemplate db;
     private final CoffeeStore store;
     private final TransactionTemplate tx;
-    public DiagramRuns(JdbcTemplate db,CoffeeStore store,TransactionTemplate tx) {this.db=db;this.store=store;this.tx=tx;}
+    private final ApplicationEventPublisher signals;
+    private final DemandWorker demoWorker;
+    public DiagramRuns(JdbcTemplate db,CoffeeStore store,TransactionTemplate tx,ApplicationEventPublisher signals) {
+        this.db=db;this.store=store;this.tx=tx;this.signals=signals;
+        demoWorker=new DemandWorker("coffee-diagram",this::drainRuns);
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void recoverPendingRuns() { demoWorker.wake(); }
+
+    @TransactionalEventListener(fallbackExecution = true)
+    public void runCommitted(WorkerSignals.DiagramReady ignored) { demoWorker.wake(); }
+
+    private Instant drainRuns() {
+        advance();
+        Timestamp next=db.queryForObject("SELECT min(next_at) FROM coffee_diagram_runs WHERE status IN ('queued','running')",Timestamp.class);
+        return next==null ? null : next.toInstant();
+    }
+
+    @PreDestroy
+    public void close() { demoWorker.close(); }
 
     private Map<String,Object> row(Map<String,Object> r) {
         var result=new LinkedHashMap<String,Object>();
@@ -80,6 +104,7 @@ public class DiagramRuns {
             steps.add(step("validate","server","Validate order","Waiting for the Java demo worker.","running",now,0));
             db.update("INSERT INTO coffee_diagram_runs(id,owner_id,request_id,input,steps) VALUES(?,?,?,?::jsonb,?::jsonb)",id,who.id(),input.requestId(),store.encode(input),store.encode(steps));
             notify(who.id(),id);
+            signals.publishEvent(new WorkerSignals.DiagramReady());
             return get(who,id);
         });
     }
@@ -110,7 +135,6 @@ public class DiagramRuns {
             return get(who,id);
         });
     }
-    @Scheduled(fixedDelay=1000)
     public void advance() {
         // Claim under the same metadata-first lock order as normal order writes.
         // A transaction rollback leaves the run due for retry, never half-advances an order.
@@ -130,14 +154,14 @@ public class DiagramRuns {
                 if(!Boolean.TRUE.equals(changed)) break;
             } catch(Exception e) {
                 log.warn("Diagram worker stopped a run after {}",e.getClass().getSimpleName());
-                if(selected[0]==null) break;
+                if(selected[0]==null) throw e;
                 // The failed operation rolled back; record its failure in a fresh transaction.
                 try {tx.executeWithoutResult(t->{
                     store.lock();
                     var r=db.queryForMap("SELECT * FROM coffee_diagram_runs WHERE id=? FOR UPDATE",selected[0]);
                     fail(r,e instanceof ResponseStatusException rejection && rejection.getReason()!=null ? rejection.getReason() :
                         "The server could not finish this operation. Your recorded input was preserved.",started,(System.nanoTime()-timer)/1_000_000);
-                });} catch(Exception recording) {log.warn("Could not record diagram failure: {}",recording.getClass().getSimpleName());break;}
+                });} catch(Exception recording) {log.warn("Could not record diagram failure: {}",recording.getClass().getSimpleName());throw recording;}
             }
         }
     }
