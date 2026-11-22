@@ -3,11 +3,11 @@ type ModuleMap = Record<string, () => Promise<Record<string, unknown>>>;
 export const modules: ModuleMap = {
   "./components/mockups/admin-operations/AdminPrototype.tsx": () => import("../components/mockups/admin-operations/AdminPrototype.tsx"),
   "./components/mockups/admin-operations/Current.tsx": () => import("../components/mockups/admin-operations/Current.tsx"),
+  "./components/mockups/purr-and-pour/CounterAtlas.tsx": () => import("../components/mockups/purr-and-pour/CounterAtlas.tsx"),
   "./components/mockups/welcome-wall/Current.tsx": () => import("../components/mockups/welcome-wall/Current.tsx"),
   "./components/mockups/welcome-wall/FramedWelcome.tsx": () => import("../components/mockups/welcome-wall/FramedWelcome.tsx"),
   "./components/mockups/welcome-wall/PaintedWelcome.tsx": () => import("../components/mockups/welcome-wall/PaintedWelcome.tsx"),
   "./components/mockups/welcome-wall/WoodenWelcome.tsx": () => import("../components/mockups/welcome-wall/WoodenWelcome.tsx"),
-  "./components/mockups/purr-and-pour/CounterAtlas.tsx": () => import("../components/mockups/purr-and-pour/CounterAtlas.tsx"),
   "./components/mockups/window-proportions/CounterAligned.tsx": () => import("../components/mockups/window-proportions/CounterAligned.tsx"),
   "./components/mockups/window-proportions/Current.tsx": () => import("../components/mockups/window-proportions/Current.tsx"),
   "./components/mockups/window-proportions/FullHeightArch.tsx": () => import("../components/mockups/window-proportions/FullHeightArch.tsx"),
