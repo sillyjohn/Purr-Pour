@@ -52,9 +52,38 @@ export function getClerkProxyHost(req: {
   return firstHop || req.headers.host?.trim() || undefined;
 }
 
+export function isClerkProxyEnabled(): boolean {
+  if (process.env.CLERK_PROXY_ENABLED === "true") return true;
+  if (process.env.CLERK_PROXY_ENABLED === "false") return false;
+  return Boolean(process.env.REPL_ID || process.env.REPLIT_DEPLOYMENT);
+}
+
+export function isClerkConfigured(): boolean {
+  return Boolean(
+    process.env.CLERK_SECRET_KEY &&
+      (process.env.CLERK_PUBLISHABLE_KEY || isClerkProxyEnabled()),
+  );
+}
+
+export function getTrustedOrigins(): string[] {
+  const raw = process.env.TRUSTED_ORIGINS || "";
+  const origins: string[] = [];
+  for (const part of raw.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    try {
+      origins.push(new URL(trimmed).origin);
+    } catch {
+      // Ignore malformed origin entries instead of crashing startup.
+    }
+  }
+  return origins;
+}
+
 export function clerkProxyMiddleware(): RequestHandler {
-  // Only run proxy in production — Clerk proxying doesn't work for dev instances
-  if (process.env.NODE_ENV !== 'production') {
+  // Only run proxy in production on Replit (or when explicitly enabled) —
+  // Clerk proxying doesn't work for dev instances or external Clerk domains.
+  if (process.env.NODE_ENV !== 'production' || !isClerkProxyEnabled()) {
     return (_req, _res, next) => next();
   }
 

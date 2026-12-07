@@ -20,7 +20,13 @@ export async function startCoffeeRuntime(): Promise<void> {
   // This module runs from the bundled artifacts/api-server/dist entry point.
   const jar = fileURLToPath(new URL("../../../backend/coffee-api/target/coffee-api-1.0.0.jar", import.meta.url));
   if (!existsSync(jar)) throw new Error("Spring Boot jar missing. Run the API build first.");
-  child = spawn("java", ["-Xms64m", "-Xmx256m", "-jar", jar], {
+  const jvmXms = process.env.COFFEE_JVM_XMS?.trim() || "64m";
+  const jvmXmx = process.env.COFFEE_JVM_XMX?.trim() || "256m";
+  const extraJvmOpts = (process.env.COFFEE_JVM_OPTS || "")
+    .split(/\s+/)
+    .map((flag) => flag.trim())
+    .filter(Boolean);
+  child = spawn("java", [`-Xms${jvmXms}`, `-Xmx${jvmXmx}`, ...extraJvmOpts, "-jar", jar], {
     env: {
       ...process.env,
       COFFEE_PORT: String(coffeePort),

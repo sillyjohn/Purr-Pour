@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth, useUser } from "@clerk/react";
+import { useAppAuth, useAppUser } from "@/lib/auth";
 import {
   getGetMeQueryKey,
   getGetOrdersQueryKey,
@@ -154,8 +154,8 @@ export default function Cafe() {
   const shop = useGetShop();
   const menu = useGetMenu();
   const pets = useGetPets();
-  const { userId, isLoaded: authLoaded } = useAuth();
-  const { user } = useUser();
+  const { userId, isLoaded: authLoaded } = useAppAuth();
+  const { user } = useAppUser();
   const welcomeName = resolveWelcomeName(authLoaded && userId ? user : null);
   const me = useGetMe();
   const orders = useGetOrders();

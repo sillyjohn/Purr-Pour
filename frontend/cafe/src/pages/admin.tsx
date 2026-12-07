@@ -1,5 +1,5 @@
 import {lazy, Suspense, useEffect, type ReactNode} from "react";
-import {useClerk} from "@clerk/react";
+import {useAppClerk} from "@/lib/auth";
 import {Link, Redirect, useLocation} from "wouter";
 import {useAdminIdentity} from "@/hooks/use-admin-identity";
 import {adminSection, afterSignInPath, isAdminIdentity} from "@/lib/admin-access";
@@ -40,7 +40,7 @@ export function AuthContinue() {
 
 export default function AdminPage() {
   const {isLoaded, isSignedIn, userId, identity} = useAdminIdentity();
-  const {signOut} = useClerk();
+  const {signOut} = useAppClerk();
   const [location] = useLocation();
   useEffect(() => {
     const title = document.title;

@@ -1,0 +1,13 @@
+.git
+.local
+.cache
+.agents
+node_modules
+**/node_modules
+artifacts/*/dist
+backend/coffee-api/target
+attached_assets
+design
+generated-artifacts
+*.log
+*.tsbuildinfo

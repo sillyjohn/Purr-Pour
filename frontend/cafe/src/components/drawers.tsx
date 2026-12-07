@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { SignIn, useClerk, useUser } from "@clerk/react";
+import { AppSignIn, useAppClerk, useAppUser } from "@/lib/auth";
 import { Link } from "wouter";
 import {installOrder} from "@/lib/live-cache";
 import {
@@ -309,8 +309,8 @@ export function SettingsDrawer({ open, onClose, me, pets }: { open: boolean; onC
 
 /* ================= ACCOUNT ================= */
 export function AccountDrawer({ open, onClose, me, onStaff }: { open: boolean; onClose: () => void; me?: Customer; onStaff: () => void }) {
-  const { user, isSignedIn } = useUser();
-  const { signOut } = useClerk();
+  const { user, isSignedIn } = useAppUser();
+  const { signOut } = useAppClerk();
   return (
     <ChalkDrawer open={open} onClose={onClose} title={isSignedIn ? "Regular's Card" : "Sign in"} desc={isSignedIn ? "Your loyalty card at the counter." : "Keep your pets and stamps on any device."} testId="drawer-account">
       {isSignedIn ? (
@@ -329,7 +329,7 @@ export function AccountDrawer({ open, onClose, me, onStaff }: { open: boolean; o
             Guest progress is tied to this browser. There's no email claim for guest orders, so stamps earned before signing in stay here.
           </p>
           <div className="-mx-2">
-            <SignIn routing="hash" signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={`${basePath}/auth/continue`} />
+            <AppSignIn routing="hash" signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={`${basePath}/auth/continue`} />
           </div>
         </div>
       )}

@@ -1,12 +1,12 @@
 import {createContext, useContext, useEffect, useState, type ReactNode} from "react";
-import {useAuth} from "@clerk/react";
+import {useAppAuth} from "@/lib/auth";
 import {useQueryClient} from "@tanstack/react-query";
 import {basePath} from "@/lib/cafe";
 
 const LiveContext = createContext("connecting");
 /** One stream per mounted app, including admin/customer navigation. No replay claims. */
 export function LiveData({children}: {children: ReactNode}) {
-  const {userId, isLoaded} = useAuth();
+  const {userId, isLoaded} = useAppAuth();
   const qc = useQueryClient();
   const [status, setStatus] = useState("connecting");
   useEffect(() => {

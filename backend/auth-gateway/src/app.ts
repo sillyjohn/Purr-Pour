@@ -5,7 +5,14 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
-import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
+import {
+  CLERK_PROXY_PATH,
+  clerkProxyMiddleware,
+  getClerkProxyHost,
+  getTrustedOrigins,
+  isClerkConfigured,
+  isClerkProxyEnabled,
+} from "./middlewares/clerkProxyMiddleware";
 import { coffeeCookieParser, coffeeGateway, coffeeIdentity } from "./middlewares/coffeeGateway";
 
 const app: Express = express();
@@ -35,14 +42,27 @@ app.use(cors({ credentials: true, origin: false }));
 app.use(express.json({ limit: "32kb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(coffeeCookieParser);
-app.use(
-  clerkMiddleware((req) => ({
-    publishableKey: publishableKeyFromHost(
-      getClerkProxyHost(req) ?? "",
-      process.env.CLERK_PUBLISHABLE_KEY,
-    ),
-  })),
-);
+if (isClerkConfigured()) {
+  const authorizedParties = getTrustedOrigins();
+  if (isClerkProxyEnabled()) {
+    app.use(
+      clerkMiddleware((req) => ({
+        publishableKey: publishableKeyFromHost(
+          getClerkProxyHost(req) ?? "",
+          process.env.CLERK_PUBLISHABLE_KEY,
+        ),
+        ...(authorizedParties.length ? { authorizedParties } : {}),
+      })),
+    );
+  } else {
+    app.use(
+      clerkMiddleware({
+        publishableKey: process.env.CLERK_PUBLISHABLE_KEY,
+        ...(authorizedParties.length ? { authorizedParties } : {}),
+      }),
+    );
+  }
+}
 
 app.use("/api", router);
 app.use("/api", coffeeIdentity, coffeeGateway);

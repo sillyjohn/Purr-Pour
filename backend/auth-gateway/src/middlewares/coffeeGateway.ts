@@ -4,12 +4,15 @@ import cookieParser from "cookie-parser";
 import type { Request, RequestHandler } from "express";
 import { createProxyMiddleware, fixRequestBody } from "http-proxy-middleware";
 import { coffeePort, gatewaySecret } from "../lib/coffee-runtime";
-import { getClerkProxyHost } from "./clerkProxyMiddleware";
+import { getClerkProxyHost, getTrustedOrigins, isClerkConfigured } from "./clerkProxyMiddleware";
 
 const key = process.env.SESSION_SECRET || process.env.CLERK_SECRET_KEY;
 if (!key) throw new Error("A session signing key is required");
 const guestKey = createHmac("sha256", key).update("purr-and-pour:guest:v1").digest("hex");
 export const coffeeCookieParser = cookieParser(guestKey);
+
+const trustedOrigins = new Set(getTrustedOrigins());
+const clerkEnabled = isClerkConfigured();
 
 type Identity = { id: string; name: string; role: "customer" | "staff" | "admin" };
 const identities = new WeakMap<Request, Identity>();
@@ -24,14 +27,18 @@ export const coffeeIdentity: RequestHandler = async (req, res, next) => {
     const origin = req.get("origin");
     const host = getClerkProxyHost(req);
     let originAllowed = true;
-    try { originAllowed = !origin || new URL(origin).host === host; }
-    catch { originAllowed = false; }
+    try {
+      if (origin) {
+        const parsed = new URL(origin);
+        originAllowed = parsed.host === host || trustedOrigins.has(parsed.origin);
+      }
+    } catch { originAllowed = false; }
     if (!originAllowed || req.get("sec-fetch-site") === "cross-site") {
       res.status(403).json({ error: "Cross-site changes are not allowed" });
       return;
     }
   }
-  const auth = getAuth(req);
+  const auth = clerkEnabled ? getAuth(req) : { userId: null };
   let identity: Identity;
   if (auth.userId) {
     const cached = roles.get(auth.userId);

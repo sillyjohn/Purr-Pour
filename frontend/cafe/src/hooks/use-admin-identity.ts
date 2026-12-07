@@ -1,8 +1,8 @@
-import {useAuth} from "@clerk/react";
+import {useAppAuth} from "@/lib/auth";
 import {useGetMe} from "@workspace/api-client-react";
 
 export function useAdminIdentity() {
-  const {isLoaded, isSignedIn, userId} = useAuth();
+  const {isLoaded, isSignedIn, userId} = useAppAuth();
   const identity = useGetMe({
     query: {
       queryKey: ["admin-identity", userId],

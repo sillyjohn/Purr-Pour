@@ -6,6 +6,7 @@
   "scripts": {
     "hello": "tsx ./src/hello.ts",
     "migrate-coffee-dev": "tsx ./src/migrate-coffee-dev.ts",
+    "init-coffee-external-db": "tsx ./src/init-coffee-external-db.ts",
     "check-coffee": "tsx ./src/check-coffee.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
