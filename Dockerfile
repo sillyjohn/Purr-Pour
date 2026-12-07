@@ -28,7 +28,7 @@ RUN node backend/auth-gateway/build.mjs
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends openjdk-17-jre-headless ca-certificates \
+  && apt-get install -y --no-install-recommends openjdk-17-jre-headless postgresql-client ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 ENV COFFEE_JVM_XMS=48m
@@ -36,5 +36,8 @@ ENV COFFEE_JVM_XMX=192m
 ENV COFFEE_JVM_OPTS="-XX:MaxMetaspaceSize=96m -XX:+UseSerialGC"
 COPY --from=node-build /app/artifacts/api-server/dist ./artifacts/api-server/dist
 COPY --from=java-build /build/backend/coffee-api/target/coffee-api-1.0.0.jar ./backend/coffee-api/target/coffee-api-1.0.0.jar
+COPY backend/coffee-api/src/main/resources/schema.sql ./backend/coffee-api/src/main/resources/schema.sql
+COPY backend/coffee-api/src/main/resources/migrations ./backend/coffee-api/src/main/resources/migrations
+COPY scripts/init-railway-db.sh ./scripts/init-railway-db.sh
 EXPOSE 8080
 CMD ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
