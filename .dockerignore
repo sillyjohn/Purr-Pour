@@ -7,7 +7,8 @@ node_modules
 artifacts/*/dist
 backend/coffee-api/target
 attached_assets
-design
+design/canvas/src
+design/canvas/public
 generated-artifacts
 *.log
 *.tsbuildinfo
